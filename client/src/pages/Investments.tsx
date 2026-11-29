@@ -8,6 +8,7 @@ import { api, exportUrls, type HoldingInput, type HoldingReportRow } from '../ap
 import { formatEuros, parseEurosToCents, todayIso } from '../format';
 import { ErrorText, useInvalidate } from './Settings';
 import { PageHeader } from '../ui/PageHeader';
+import { Button } from '@mantine/core';
 
 const TYPES: { value: Holding['type']; label: string }[] = [
   { value: 'savings_certificate', label: 'Savings certificate' },
@@ -276,8 +277,8 @@ export default function Investments() {
         title="Investments"
         actions={(
           <>
-            <a href={exportUrls.holdings()} download>Export CSV</a>
-            <button type="button" className="primary" onClick={() => setManaging('new')}>Add holding</button>
+            <Button component="a" href={exportUrls.holdings()} download variant="default">Export CSV</Button>
+            <Button variant="default" onClick={() => setManaging('new')}>Add holding</Button>
           </>
         )}
       />

@@ -1,4 +1,6 @@
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Route, Routes } from 'react-router-dom';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { api } from '../api';
 import { renderWithProviders } from '../test-utils';
@@ -15,10 +17,32 @@ beforeEach(() => {
   m.listAccounts.mockResolvedValue([]);
 });
 
-test('renders the title, the bell, and actions after the bell', () => {
-  renderWithProviders(<PageHeader title="Spending" actions={<button type="button">Export</button>} />);
+const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+test('order on every page: page actions, then the bell, then "+ Import CSV"', () => {
+  renderWithProviders(<PageHeader title="Spending" actions={<button type="button">Export</button>} />, { route: '/spending' });
   expect(screen.getByRole('heading', { level: 1, name: 'Spending' })).toBeInTheDocument();
-  const bell = screen.getByRole('button', { name: 'Notifications' });
   const action = screen.getByRole('button', { name: 'Export' });
-  expect(bell.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const bell = screen.getByRole('button', { name: 'Notifications' });
+  const importBtn = screen.getByRole('button', { name: '+ Import CSV' });
+  expect(follows(action, bell)).toBe(true);
+  expect(follows(bell, importBtn)).toBe(true);
+  expect(importBtn).toBeEnabled();
+});
+
+test('"+ Import CSV" navigates to the import page', async () => {
+  renderWithProviders(
+    <Routes>
+      <Route path="/spending" element={<PageHeader title="Spending" />} />
+      <Route path="/import" element={<p>IMPORT PAGE</p>} />
+    </Routes>,
+    { route: '/spending' },
+  );
+  await userEvent.click(screen.getByRole('button', { name: '+ Import CSV' }));
+  expect(await screen.findByText('IMPORT PAGE')).toBeInTheDocument();
+});
+
+test('on the Import page "+ Import CSV" stays in place but is disabled', () => {
+  renderWithProviders(<PageHeader title="Import bank CSV" />, { route: '/import' });
+  expect(screen.getByRole('button', { name: '+ Import CSV' })).toBeDisabled();
 });

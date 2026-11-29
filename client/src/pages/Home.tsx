@@ -161,7 +161,7 @@ function RecentCard() {
 export default function Home() {
   const navigate = useNavigate();
   return (
-    <Box maw={1200} mx="auto">
+    <Box>
       <PageHeader
         title="Overview"
         actions={<Button variant="gradient" onClick={() => navigate('/import')}>+ Import CSV</Button>}

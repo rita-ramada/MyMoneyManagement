@@ -92,7 +92,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
           <MoreMenu />
         </AppShell.Footer>
       )}
-      <AppShell.Main>{children}</AppShell.Main>
+      <AppShell.Main>
+        {/* One centered column for every page; pages don't set their own width. */}
+        <Box data-testid="page-column" style={{ maxWidth: 1200, marginLeft: 'auto', marginRight: 'auto' }}>{children}</Box>
+      </AppShell.Main>
     </AppShell>
   );
 }

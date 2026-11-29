@@ -25,6 +25,11 @@ beforeEach(() => {
 const rail = () => within(screen.getByRole('navigation', { name: 'Main' }));
 
 describe('AppLayout', () => {
+  test.each(['/', '/spending', '/settings'])('%s sits in the shared centered 1200px column', (route) => {
+    renderWithProviders(<App />, { route });
+    expect(screen.getByTestId('page-column')).toHaveStyle({ maxWidth: '1200px', marginLeft: 'auto', marginRight: 'auto' });
+  });
+
   test('marks the active route in the rail', () => {
     renderWithProviders(<App />, { route: '/spending' });
     expect(rail().getByRole('link', { name: 'Spending' })).toHaveAttribute('aria-current', 'page');

@@ -7,6 +7,7 @@ import {
 import { api, exportUrls, type HoldingInput, type HoldingReportRow } from '../api';
 import { formatEuros, parseEurosToCents, todayIso } from '../format';
 import { ErrorText, useInvalidate } from './Settings';
+import { PageHeader } from '../ui/PageHeader';
 
 const TYPES: { value: Holding['type']; label: string }[] = [
   { value: 'savings_certificate', label: 'Savings certificate' },
@@ -20,7 +21,7 @@ const SERIES = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)', 'var(--
 const pct = new Intl.NumberFormat('pt-PT', { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const shortMonth = (m: string) => new Date(`${m}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' });
 const euroTick = (cents: number) => `${Math.round(cents / 100)} €`;
-const tooltipStyle = { background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text)' };
+const tooltipStyle = { background: 'var(--mm-card)', border: '1px solid var(--mm-border)', color: 'var(--mm-text)' };
 
 /** "2,5" → 0.025; null when not a number. */
 export function parsePercent(input: string): number | null {
@@ -212,9 +213,9 @@ function ValueChart({ rows }: { rows: HoldingReportRow[] }) {
       </div>
       <ResponsiveContainer width="100%" height={280} initialDimension={{ width: 800, height: 280 }}>
         <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-          <CartesianGrid vertical={false} stroke="var(--border)" />
-          <XAxis dataKey="month" tickFormatter={shortMonth} stroke="var(--muted)" tickLine={false} />
-          <YAxis tickFormatter={euroTick} stroke="var(--muted)" tickLine={false} axisLine={false} width={70} />
+          <CartesianGrid vertical={false} stroke="var(--mm-border)" />
+          <XAxis dataKey="month" tickFormatter={shortMonth} stroke="var(--mm-muted)" tickLine={false} />
+          <YAxis tickFormatter={euroTick} stroke="var(--mm-muted)" tickLine={false} axisLine={false} width={70} />
           <Tooltip
             formatter={(v: number, name: string) => [formatEuros(v), name]}
             labelFormatter={(m: string) => shortMonth(m)}
@@ -226,7 +227,7 @@ function ValueChart({ rows }: { rows: HoldingReportRow[] }) {
             dataKey="value" name="Value (dashed = estimated)" stroke="var(--series-1)" strokeWidth={2} strokeDasharray="5 4"
             dot={(props: { cx?: number; cy?: number; payload?: { confirmed: boolean }; index?: number }) =>
               props.payload?.confirmed
-                ? <circle key={props.index} cx={props.cx} cy={props.cy} r={4} fill="var(--series-1)" stroke="var(--surface)" strokeWidth={2} />
+                ? <circle key={props.index} cx={props.cx} cy={props.cy} r={4} fill="var(--series-1)" stroke="var(--mm-card)" strokeWidth={2} />
                 : <g key={props.index} />}
           />
           <Line dataKey="confirmedValue" stroke="var(--series-1)" strokeWidth={2} dot={false} legendType="none" connectNulls={false} name="Confirmed" />
@@ -244,7 +245,7 @@ function Donut({ title, data }: { title: string; data: { name: string; value: nu
       {total === 0 ? <p className="muted">Nothing to show yet.</p> : (
         <ResponsiveContainer width="100%" height={240} initialDimension={{ width: 360, height: 240 }}>
           <PieChart>
-            <Pie data={data} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="85%" paddingAngle={1} stroke="var(--surface)" strokeWidth={2}>
+            <Pie data={data} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="85%" paddingAngle={1} stroke="var(--mm-card)" strokeWidth={2}>
               {data.map((d, i) => <Cell key={d.name} fill={SERIES[i % SERIES.length]} />)}
             </Pie>
             <Tooltip formatter={(v: number, n: string) => [`${formatEuros(v)} (${pct.format(v / total)})`, n]} contentStyle={tooltipStyle} />
@@ -271,13 +272,15 @@ export default function Investments() {
 
   return (
     <div className="page">
-      <div className="row" style={{ justifyContent: 'space-between' }}>
-        <h1>Investments</h1>
-        <div className="row">
-          <a href={exportUrls.holdings()} download>Export CSV</a>
-          <button type="button" className="primary" onClick={() => setManaging('new')}>Add holding</button>
-        </div>
-      </div>
+      <PageHeader
+        title="Investments"
+        actions={(
+          <>
+            <a href={exportUrls.holdings()} download>Export CSV</a>
+            <button type="button" className="primary" onClick={() => setManaging('new')}>Add holding</button>
+          </>
+        )}
+      />
       <ErrorText error={report.error} />
       {report.data && rows.length === 0 && <p className="muted">No holdings yet. Add your savings certificates and ETF portfolio to start.</p>}
 

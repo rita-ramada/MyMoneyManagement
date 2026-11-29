@@ -3,6 +3,7 @@ import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, X
 import { api } from '../api';
 import { formatEuros } from '../format';
 import { ErrorText } from './Settings';
+import { PageHeader } from '../ui/PageHeader';
 
 const shortMonth = (m: string) => new Date(`${m}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' });
 const euroTick = (cents: number) => `${Math.round(cents / 100)} €`;
@@ -13,7 +14,7 @@ export default function NetWorth() {
   const latest = data.at(-1);
   return (
     <div className="page">
-      <h1>Net worth</h1>
+      <PageHeader title="Net worth" />
       <ErrorText error={series.error} />
       {series.data && data.length === 0 && <p className="muted">Add an account with an opening balance in Settings to start.</p>}
       {latest && (
@@ -27,13 +28,13 @@ export default function NetWorth() {
             <h2>Over time</h2>
             <ResponsiveContainer width="100%" height={320} initialDimension={{ width: 800, height: 320 }}>
               <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-                <CartesianGrid vertical={false} stroke="var(--border)" />
-                <XAxis dataKey="month" tickFormatter={shortMonth} stroke="var(--muted)" tickLine={false} />
-                <YAxis tickFormatter={euroTick} stroke="var(--muted)" tickLine={false} axisLine={false} width={80} />
+                <CartesianGrid vertical={false} stroke="var(--mm-border)" />
+                <XAxis dataKey="month" tickFormatter={shortMonth} stroke="var(--mm-muted)" tickLine={false} />
+                <YAxis tickFormatter={euroTick} stroke="var(--mm-muted)" tickLine={false} axisLine={false} width={80} />
                 <Tooltip
                   formatter={(v: number, name: string) => [formatEuros(v), name]}
                   labelFormatter={(m: string) => shortMonth(m)}
-                  contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text)' }}
+                  contentStyle={{ background: 'var(--mm-card)', border: '1px solid var(--mm-border)', color: 'var(--mm-text)' }}
                 />
                 <Legend />
                 <Area type="monotone" dataKey="bankCents" name="Bank accounts" stackId="nw" stroke="var(--series-1)" fill="var(--series-1)" fillOpacity={0.35} strokeWidth={2} />

@@ -1,0 +1,60 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { api } from '../api';
+import App from '../App';
+import { renderWithProviders } from '../test-utils';
+import { NAV_BOTTOM, NAV_MAIN } from './AppLayout';
+
+vi.mock('../api', async (orig) => {
+  const real = await orig<typeof import('../api')>();
+  return { ...real, api: Object.fromEntries(Object.keys(real.api).map((k) => [k, vi.fn()])) };
+});
+const m = api as unknown as Record<string, ReturnType<typeof vi.fn>>;
+
+beforeEach(() => {
+  for (const f of Object.values(m)) { f.mockReset(); f.mockResolvedValue([]); }
+  m.spendingReport.mockResolvedValue({
+    month: '2026-11', byCategory: [], totalExpenseCents: 0, totalIncomeCents: 0, investedCents: 0,
+    uncategorizedCount: 0, topMerchants: [], last12: [],
+  });
+  m.getSettings.mockResolvedValue({ transferPatterns: [], aiEnabled: false, aiConfigured: false });
+  m.investmentsReport.mockResolvedValue({ holdings: [] });
+});
+
+const rail = () => within(screen.getByRole('navigation', { name: 'Main' }));
+
+describe('AppLayout', () => {
+  test('marks the active route in the rail', () => {
+    renderWithProviders(<App />, { route: '/spending' });
+    expect(rail().getByRole('link', { name: 'Spending' })).toHaveAttribute('aria-current', 'page');
+    expect(rail().getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current');
+  });
+
+  test('Home is the page at /', async () => {
+    renderWithProviders(<App />, { route: '/' });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Overview' })).toBeInTheDocument();
+  });
+
+  test('Spending lives at /spending', async () => {
+    renderWithProviders(<App />, { route: '/spending' });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Spending' })).toBeInTheDocument();
+  });
+
+  test('every nav item is a link in the rail, with its full label', () => {
+    renderWithProviders(<App />, { route: '/' });
+    for (const item of [...NAV_MAIN, ...NAV_BOTTOM]) {
+      expect(rail().getByRole('link', { name: item.label })).toHaveAttribute('href', item.to);
+    }
+    expect(NAV_MAIN.map((i) => i.label)).toEqual(['Home', 'Spending', 'Transactions', 'Investments', 'Net worth']);
+    expect(NAV_BOTTOM.map((i) => i.label)).toEqual(['Import', 'Settings']);
+  });
+
+  test('the toggle switches to dark and back', async () => {
+    renderWithProviders(<App />, { route: '/' });
+    await userEvent.click(rail().getByRole('button', { name: 'Switch to dark' }));
+    await waitFor(() => expect(document.documentElement).toHaveAttribute('data-mantine-color-scheme', 'dark'));
+    await userEvent.click(rail().getByRole('button', { name: 'Switch to light' }));
+    await waitFor(() => expect(document.documentElement).toHaveAttribute('data-mantine-color-scheme', 'light'));
+  });
+});

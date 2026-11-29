@@ -5,6 +5,7 @@ import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, T
 import { api } from '../api';
 import { formatEuros } from '../format';
 import { ErrorText } from './Settings';
+import { PageHeader } from '../ui/PageHeader';
 
 export function deltaLabel(cents: number, prevCents: number): string {
   if (prevCents === 0) return cents > 0 ? 'new' : '—';
@@ -36,7 +37,7 @@ export default function Spending() {
 
   return (
     <div className="page">
-      <h1>Spending</h1>
+      <PageHeader title="Spending" />
       <div className="row" style={{ marginBottom: 16 }}>
         <label>Month<input aria-label="Month" type="month" value={month ?? r?.month ?? ''} onChange={(e) => setMonth(e.target.value || undefined)} /></label>
         <label>
@@ -97,13 +98,13 @@ export default function Spending() {
             <h2>Income vs expenses — last 12 months</h2>
             <ResponsiveContainer width="100%" height={280} initialDimension={{ width: 800, height: 280 }}>
               <ComposedChart data={r.last12} margin={{ top: 8, right: 8, bottom: 0, left: 8 }} barGap={2}>
-                <CartesianGrid vertical={false} stroke="var(--border)" />
-                <XAxis dataKey="month" tickFormatter={shortMonth} stroke="var(--muted)" tickLine={false} />
-                <YAxis tickFormatter={euroTick} stroke="var(--muted)" tickLine={false} axisLine={false} width={70} />
+                <CartesianGrid vertical={false} stroke="var(--mm-border)" />
+                <XAxis dataKey="month" tickFormatter={shortMonth} stroke="var(--mm-muted)" tickLine={false} />
+                <YAxis tickFormatter={euroTick} stroke="var(--mm-muted)" tickLine={false} axisLine={false} width={70} />
                 <Tooltip
                   formatter={(v: number, name: string) => [formatEuros(v), name]}
                   labelFormatter={(m: string) => shortMonth(m)}
-                  contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text)' }}
+                  contentStyle={{ background: 'var(--mm-card)', border: '1px solid var(--mm-border)', color: 'var(--mm-text)' }}
                 />
                 <Legend />
                 <Bar dataKey="incomeCents" name="Income" fill="var(--series-1)" radius={[4, 4, 0, 0]} />

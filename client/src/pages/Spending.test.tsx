@@ -1,8 +1,7 @@
 import type { SpendingSummary } from '@mmm/shared/src/types';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { renderWithProviders } from '../test-utils';
 import { api } from '../api';
 import { formatEuros } from '../format';
 import Spending from './Spending';
@@ -28,12 +27,14 @@ const report = (p: Partial<SpendingSummary> = {}): SpendingSummary => ({
 });
 
 function renderPage() {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={qc}><MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><Spending /></MemoryRouter></QueryClientProvider>);
+  return renderWithProviders(<Spending />);
 }
 
 beforeEach(() => {
   for (const f of Object.values(m)) f.mockReset();
+  // The page header's notifications bell queries these.
+  m.listTransactions.mockResolvedValue([]);
+  m.listAccounts.mockResolvedValue([]);
   m.listAccounts.mockResolvedValue([]);
 });
 

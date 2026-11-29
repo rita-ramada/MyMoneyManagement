@@ -1,5 +1,6 @@
 import type { Account, Category, CategoryKind, Transaction } from '@mmm/shared/src/types';
-import { Badge, Group, Table, Text } from '@mantine/core';
+import { ActionIcon, Badge, Group, Select, Table, Text } from '@mantine/core';
+import { IconPencil, IconTrash } from '@tabler/icons-react';
 import { categoryColor } from '../../ui/categoryColor';
 import { Money } from '../../ui/Money';
 
@@ -32,7 +33,8 @@ interface Props {
   onDelete: (t: Transaction) => void;
 }
 
-export function TransactionsTable({ rows, accounts, categories }: Props) {
+export function TransactionsTable({ rows, accounts, categories, editing, onRecategorize, onEdit, onDelete }: Props) {
+  const options = [{ value: '', label: 'Uncategorized' }, ...categoryOptions(categories)];
   const accountName = (id: number) => accounts.find((a) => a.id === id)?.name ?? '';
   const categoryName = (id: number) => categories.find((c) => c.id === id)?.name ?? '';
   return (
@@ -45,6 +47,7 @@ export function TransactionsTable({ rows, accounts, categories }: Props) {
             <Table.Th>Description</Table.Th>
             <Table.Th ta="right">Amount</Table.Th>
             <Table.Th>Category</Table.Th>
+            {editing && <Table.Th aria-label="Actions" />}
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
@@ -60,7 +63,17 @@ export function TransactionsTable({ rows, accounts, categories }: Props) {
               </Table.Td>
               <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}><Money cents={t.amountCents} colorBySign size="sm" /></Table.Td>
               <Table.Td>
-                {t.categoryId === null
+                {editing ? (
+                  <Select
+                    aria-label={`Category for ${t.description}`}
+                    size="xs"
+                    w={180}
+                    data={options}
+                    allowDeselect={false}
+                    value={t.categoryId === null ? '' : String(t.categoryId)}
+                    onChange={(v) => onRecategorize(t, v ? Number(v) : null)}
+                  />
+                ) : t.categoryId === null
                   ? <Text size="sm" c="dimmed">Uncategorized</Text>
                   : (
                     <Group gap={8} wrap="nowrap">
@@ -69,6 +82,18 @@ export function TransactionsTable({ rows, accounts, categories }: Props) {
                     </Group>
                   )}
               </Table.Td>
+              {editing && (
+                <Table.Td>
+                  <Group gap={4} wrap="nowrap" justify="flex-end">
+                    <ActionIcon variant="subtle" color="gray" aria-label={`Edit ${t.description}`} onClick={() => onEdit(t)}>
+                      <IconPencil size={16} />
+                    </ActionIcon>
+                    <ActionIcon variant="subtle" color="red" aria-label={`Delete ${t.description}`} onClick={() => onDelete(t)}>
+                      <IconTrash size={16} />
+                    </ActionIcon>
+                  </Group>
+                </Table.Td>
+              )}
             </Table.Tr>
           ))}
         </Table.Tbody>

@@ -1,5 +1,6 @@
 import type { Account, Category, Transaction } from '@mmm/shared/src/types';
 import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { api } from '../api';
 import { formatEuros } from '../format';
@@ -41,7 +42,7 @@ describe('Transactions — locked page', () => {
     renderPage();
     expect(await screen.findByText('Mindpoint')).toBeInTheDocument();
     expect(within(screen.getByRole('table')).getByText('Groceries')).toBeInTheDocument();
-    expect(screen.queryAllByLabelText(/Category for/)).toHaveLength(0);
+    expect(screen.queryAllByLabelText(/Category for/, { selector: 'input' })).toHaveLength(0);
     expect(screen.queryByRole('button', { name: 'Delete Mindpoint' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
   });
@@ -49,7 +50,7 @@ describe('Transactions — locked page', () => {
   test('still locked when opened from the bell', async () => {
     renderPage('/transactions?categoryId=none');
     expect(await screen.findByText('Refund')).toBeInTheDocument();
-    expect(screen.queryAllByLabelText(/Category for/)).toHaveLength(0);
+    expect(screen.queryAllByLabelText(/Category for/, { selector: 'input' })).toHaveLength(0);
     expect(screen.queryByRole('button', { name: 'Delete Refund' })).toBeNull();
   });
 
@@ -86,5 +87,55 @@ describe('Transactions — locked page', () => {
     renderPage();
     await waitFor(() => expect(m.listAccounts).toHaveBeenCalled());
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add transaction' })).toBeDisabled());
+  });
+});
+
+describe('Transactions — edit mode', () => {
+  const pickOption = async (inputLabel: string, option: string) => {
+    await userEvent.click(screen.getByLabelText(inputLabel, { selector: 'input' }));
+    await userEvent.click(await screen.findByRole('option', { name: option }));
+  };
+
+  test('Edit toggles edit mode and Done turns it off', async () => {
+    renderPage();
+    await screen.findByText('Mindpoint');
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(screen.getAllByLabelText(/Category for/, { selector: 'input' })).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Edit Mindpoint' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete Mindpoint' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.queryAllByLabelText(/Category for/, { selector: 'input' })).toHaveLength(0);
+    expect(screen.queryByRole('button', { name: 'Delete Mindpoint' })).toBeNull();
+  });
+
+  test('recategorize in edit mode', async () => {
+    renderPage();
+    await screen.findByText('Mindpoint');
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    await pickOption('Category for Mindpoint', 'Salary');
+    await waitFor(() => expect(m.updateTransaction).toHaveBeenCalledWith(11, { categoryId: 2 }));
+  });
+
+  test('an uncategorized row shows Uncategorized and can be categorized', async () => {
+    renderPage();
+    await screen.findByText('Refund');
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(screen.getByLabelText('Category for Refund', { selector: 'input' })).toHaveValue('Uncategorized');
+    await pickOption('Category for Refund', 'Groceries');
+    await waitFor(() => expect(m.updateTransaction).toHaveBeenCalledWith(12, { categoryId: 1 }));
+  });
+
+  test('delete asks first', async () => {
+    renderPage();
+    await screen.findByText('Mindpoint');
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete Mindpoint' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Delete "Mindpoint"?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(m.deleteTransaction).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Delete Mindpoint' }));
+    const again = await screen.findByRole('dialog', { name: 'Delete "Mindpoint"?' });
+    await userEvent.click(within(again).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(m.deleteTransaction).toHaveBeenCalledWith(11));
   });
 });

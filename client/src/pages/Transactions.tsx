@@ -1,5 +1,5 @@
 import type { Transaction } from '@mmm/shared/src/types';
-import { Button, Card, Skeleton } from '@mantine/core';
+import { Button, Card, Group, Modal, Skeleton, Text } from '@mantine/core';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -28,6 +28,7 @@ export default function Transactions() {
   // The page always opens locked; rows only change after pressing Edit.
   const [editMode, setEditMode] = useState(false);
   const [form, setForm] = useState<Transaction | 'new' | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<Transaction | null>(null);
 
   const accounts = useQuery({ queryKey: ['accounts'], queryFn: api.listAccounts });
   const categories = useQuery({ queryKey: ['categories'], queryFn: api.listCategories });
@@ -50,7 +51,7 @@ export default function Transactions() {
     <>
       <Button component="a" href={exportUrls.transactions(filter)} download variant="default">Export CSV</Button>
       <Button variant="default" disabled={!accounts.data?.length} onClick={() => setForm('new')}>Add transaction</Button>
-      <Button variant={editMode ? 'light' : 'default'} onClick={() => setEditMode((e) => !e)}>{editMode ? 'Done' : 'Edit'}</Button>
+      <Button variant={editMode ? 'light' : 'default'} onClick={() => { setEditMode((e) => !e); setConfirmDelete(null); }}>{editMode ? 'Done' : 'Edit'}</Button>
     </>
   );
 
@@ -85,10 +86,18 @@ export default function Transactions() {
             editing={editMode}
             onRecategorize={(t, categoryId) => recategorize.mutate({ id: t.id, categoryId })}
             onEdit={(t) => setForm(t)}
-            onDelete={(t) => remove.mutate(t.id)}
+            onDelete={(t) => setConfirmDelete(t)}
           />
         )}
       </Card>
+
+      <Modal opened={confirmDelete !== null} onClose={() => setConfirmDelete(null)} title={`Delete "${confirmDelete?.description ?? ''}"?`} centered>
+        <Text size="sm" c="dimmed" mb="md">This can't be undone.</Text>
+        <Group justify="flex-end">
+          <Button variant="default" onClick={() => setConfirmDelete(null)}>Cancel</Button>
+          <Button color="red" onClick={() => { if (confirmDelete) remove.mutate(confirmDelete.id); setConfirmDelete(null); }}>Delete</Button>
+        </Group>
+      </Modal>
     </div>
   );
 }

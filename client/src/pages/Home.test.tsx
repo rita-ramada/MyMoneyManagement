@@ -27,7 +27,11 @@ const report = (p: Partial<SpendingSummary> = {}): SpendingSummary => ({
   topMerchants: [], last12: [],
   ...p,
 });
-const emptyReport = (month: string) => report({ month, byCategory: [], totalExpenseCents: 0, totalIncomeCents: 0, investedCents: 0 });
+// Realistic: the server keeps last month's categories with cents 0 (server/src/reports/spending.ts).
+const emptyReport = (month: string) => report({
+  month, totalExpenseCents: 0, totalIncomeCents: 0, investedCents: 0,
+  byCategory: [{ categoryId: 1, name: 'Groceries', cents: 0, prevCents: 25000 }],
+});
 
 let nextId = 1;
 const tx = (p: Partial<Transaction> = {}): Transaction => ({
@@ -89,6 +93,20 @@ describe('Home — this month', () => {
     const groceries = screen.getByText('Groceries');
     const travel = screen.getByText('Travel');
     expect(groceries.compareDocumentPosition(travel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  test('categories with no spending this month (0 or net refund) are left out', async () => {
+    m.spendingReport.mockResolvedValue(report({
+      byCategory: [
+        { categoryId: 1, name: 'Groceries', cents: 32000, prevCents: 25000 },
+        { categoryId: 3, name: 'Old only', cents: 0, prevCents: 9000 },
+        { categoryId: 4, name: 'Refunded', cents: -2000, prevCents: 5000 },
+      ],
+    }));
+    renderHome();
+    expect(await screen.findByText('Groceries')).toBeInTheDocument();
+    expect(screen.queryByText('Old only')).toBeNull();
+    expect(screen.queryByText('Refunded')).toBeNull();
   });
 
   test('empty current month offers the latest month with data', async () => {

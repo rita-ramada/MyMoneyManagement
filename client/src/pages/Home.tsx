@@ -73,9 +73,11 @@ function ThisMonthCard() {
   const report = useQuery({ queryKey: ['spending', month, undefined], queryFn: () => api.spendingReport(month, undefined) });
   const latest = useQuery({ queryKey: ['transactions', {}], queryFn: () => api.listTransactions({}) });
   const r = report.data;
-  const isEmpty = r && r.totalExpenseCents === 0 && r.totalIncomeCents === 0 && r.investedCents === 0 && r.byCategory.length === 0;
+  // Only categories with spending this month; the server also lists last month's (cents 0) and net refunds (< 0).
+  const spent = r ? r.byCategory.filter((c) => c.cents > 0) : [];
+  const isEmpty = r && r.totalExpenseCents === 0 && r.totalIncomeCents === 0 && r.investedCents === 0 && spent.length === 0;
   const fallback = latest.data?.[0]?.date.slice(0, 7);
-  const total = r ? r.byCategory.reduce((s, c) => s + c.cents, 0) : 0;
+  const total = spent.reduce((s, c) => s + c.cents, 0);
 
   return (
     <Card>
@@ -107,13 +109,13 @@ function ThisMonthCard() {
           </Group>
           {total > 0 && (
             <Box my="sm" style={{ display: 'flex', height: 10, borderRadius: 999, overflow: 'hidden' }} aria-hidden="true">
-              {r.byCategory.map((c) => (
+              {spent.map((c) => (
                 <span key={c.categoryId ?? 'none'} style={{ width: `${(c.cents / total) * 100}%`, background: categoryColor(c.categoryId) }} />
               ))}
             </Box>
           )}
           <Stack gap={0}>
-            {r.byCategory.slice(0, TOP_CATEGORIES).map((c) => (
+            {spent.slice(0, TOP_CATEGORIES).map((c) => (
               <Group key={c.categoryId ?? 'none'} justify="space-between" py={6} className="home-row">
                 <Group gap={8}>
                   <span className="dot" style={{ background: categoryColor(c.categoryId) }} />

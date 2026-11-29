@@ -9,6 +9,8 @@ const violet: MantineColorsTuple = [
   '#f3f0ff', '#e5dbff', '#d0bfff', '#b197fc', '#9775fa', '#8a66ff', '#6d4cff', '#5b3ce0', '#4c30c2', '#3d26a3',
 ];
 
+const surface = { backgroundColor: 'var(--mm-card)', borderColor: 'var(--mm-border)' };
+
 export const theme = createTheme({
   primaryColor: 'violet',
   colors: { violet },
@@ -17,8 +19,14 @@ export const theme = createTheme({
   radius: { md: '10px', lg: '14px' },
   fontFamily: '"Segoe UI", system-ui, -apple-system, Roboto, sans-serif',
   headings: { fontFamily: '"Segoe UI", system-ui, -apple-system, Roboto, sans-serif' },
+  // Surfaces read our variables, so dark mode is Midnight navy rather than Mantine's grey.
   components: {
-    Card: { defaultProps: { radius: 'lg', withBorder: true } },
+    Card: {
+      defaultProps: { radius: 'lg', withBorder: true },
+      styles: { root: { ...surface, boxShadow: '0 1px 3px rgba(21,26,45,.05)' } },
+    },
+    Popover: { styles: { dropdown: surface } },
+    Menu: { styles: { dropdown: surface } },
   },
 });
 

@@ -22,3 +22,11 @@ test('primary color shade 6 is #6d4cff and radius lg is 14px', () => {
   expect(theme.colors!.violet![6]).toBe('#6d4cff');
   expect(theme.radius!.lg).toBe('14px');
 });
+
+test('Mantine surfaces use the theme card and border colors (not Mantine dark grey)', () => {
+  for (const name of ['Card', 'Popover', 'Menu'] as const) {
+    const styles = theme.components![name]!.styles as Record<string, Record<string, string>>;
+    const part = name === 'Card' ? styles.root : styles.dropdown;
+    expect(part).toMatchObject({ backgroundColor: 'var(--mm-card)', borderColor: 'var(--mm-border)' });
+  }
+});

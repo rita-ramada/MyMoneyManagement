@@ -1,6 +1,6 @@
 import type { Transaction } from '@mmm/shared/src/types';
 import { Button, Card, Group, Modal, Skeleton, Text } from '@mantine/core';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, exportUrls, type TransactionFilter } from '../api';
@@ -32,7 +32,8 @@ export default function Transactions() {
 
   const accounts = useQuery({ queryKey: ['accounts'], queryFn: api.listAccounts });
   const categories = useQuery({ queryKey: ['categories'], queryFn: api.listCategories });
-  const txs = useQuery({ queryKey: ['transactions', filter], queryFn: () => api.listTransactions(filter) });
+  // Keep the previous rows on screen while a new filter loads, so the table doesn't blink.
+  const txs = useQuery({ queryKey: ['transactions', filter], queryFn: () => api.listTransactions(filter), placeholderData: keepPreviousData });
 
   const changed = () => invalidate('transactions', 'spending', 'netWorth', 'rules');
   const recategorize = useMutation({

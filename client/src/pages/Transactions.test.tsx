@@ -158,3 +158,14 @@ describe('Transactions — add and edit form', () => {
     expect(within(dialog).getByLabelText('Description')).toHaveValue('Mindpoint');
   });
 });
+
+describe('Transactions — filtering', () => {
+  test('the table stays on screen while a new filter loads (no blink on each keystroke)', async () => {
+    renderPage();
+    await screen.findByText('Mindpoint');
+    m.listTransactions.mockImplementation(() => new Promise(() => {})); // next load never finishes
+    await userEvent.type(screen.getByLabelText('Search'), 'm');
+    await waitFor(() => expect(m.listTransactions).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'm' })));
+    expect(screen.getByText('Mindpoint')).toBeInTheDocument();
+  });
+});

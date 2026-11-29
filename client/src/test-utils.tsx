@@ -11,6 +11,7 @@ export function renderWithProviders(ui: ReactElement, opts: { route?: string } =
   const Wrapper = ({ children }: { children: ReactNode }) => (
     <MantineProvider
       theme={theme}
+      env="test" // disables transitions and portals, which jsdom can't run
       cssVariablesResolver={cssVariablesResolver}
       colorSchemeManager={colorSchemeManager}
       defaultColorScheme="light"

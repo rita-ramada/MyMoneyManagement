@@ -97,13 +97,13 @@ export default function Spending() {
             <h2>Income vs expenses — last 12 months</h2>
             <ResponsiveContainer width="100%" height={280} initialDimension={{ width: 800, height: 280 }}>
               <ComposedChart data={r.last12} margin={{ top: 8, right: 8, bottom: 0, left: 8 }} barGap={2}>
-                <CartesianGrid vertical={false} stroke="var(--border)" />
-                <XAxis dataKey="month" tickFormatter={shortMonth} stroke="var(--muted)" tickLine={false} />
-                <YAxis tickFormatter={euroTick} stroke="var(--muted)" tickLine={false} axisLine={false} width={70} />
+                <CartesianGrid vertical={false} stroke="var(--mm-border)" />
+                <XAxis dataKey="month" tickFormatter={shortMonth} stroke="var(--mm-muted)" tickLine={false} />
+                <YAxis tickFormatter={euroTick} stroke="var(--mm-muted)" tickLine={false} axisLine={false} width={70} />
                 <Tooltip
                   formatter={(v: number, name: string) => [formatEuros(v), name]}
                   labelFormatter={(m: string) => shortMonth(m)}
-                  contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text)' }}
+                  contentStyle={{ background: 'var(--mm-card)', border: '1px solid var(--mm-border)', color: 'var(--mm-text)' }}
                 />
                 <Legend />
                 <Bar dataKey="incomeCents" name="Income" fill="var(--series-1)" radius={[4, 4, 0, 0]} />

@@ -7,6 +7,7 @@ import {
 import { api, exportUrls, type HoldingInput, type HoldingReportRow } from '../api';
 import { formatEuros, parseEurosToCents, todayIso } from '../format';
 import { ErrorText, useInvalidate } from './Settings';
+import { PageHeader } from '../ui/PageHeader';
 
 const TYPES: { value: Holding['type']; label: string }[] = [
   { value: 'savings_certificate', label: 'Savings certificate' },
@@ -271,13 +272,15 @@ export default function Investments() {
 
   return (
     <div className="page">
-      <div className="row" style={{ justifyContent: 'space-between' }}>
-        <h1>Investments</h1>
-        <div className="row">
-          <a href={exportUrls.holdings()} download>Export CSV</a>
-          <button type="button" className="primary" onClick={() => setManaging('new')}>Add holding</button>
-        </div>
-      </div>
+      <PageHeader
+        title="Investments"
+        actions={(
+          <>
+            <a href={exportUrls.holdings()} download>Export CSV</a>
+            <button type="button" className="primary" onClick={() => setManaging('new')}>Add holding</button>
+          </>
+        )}
+      />
       <ErrorText error={report.error} />
       {report.data && rows.length === 0 && <p className="muted">No holdings yet. Add your savings certificates and ETF portfolio to start.</p>}
 

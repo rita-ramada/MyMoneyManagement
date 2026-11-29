@@ -7,6 +7,7 @@ import ColumnMapper, { defaultProfile, isProfileComplete } from '../components/C
 import ImportPreview from '../components/ImportPreview';
 import { formatEuros } from '../format';
 import { ErrorText, useInvalidate } from './Settings';
+import { PageHeader } from '../ui/PageHeader';
 
 export function bytesToBase64(buf: ArrayBuffer): string {
   const bytes = new Uint8Array(buf);
@@ -115,7 +116,7 @@ export default function Import() {
 
   return (
     <div className="page">
-      <h1>Import bank CSV</h1>
+      <PageHeader title="Import bank CSV" />
       <section>
         <div className="row">
           <label>

@@ -5,6 +5,7 @@ import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, T
 import { api } from '../api';
 import { formatEuros } from '../format';
 import { ErrorText } from './Settings';
+import { PageHeader } from '../ui/PageHeader';
 
 export function deltaLabel(cents: number, prevCents: number): string {
   if (prevCents === 0) return cents > 0 ? 'new' : '—';
@@ -36,7 +37,7 @@ export default function Spending() {
 
   return (
     <div className="page">
-      <h1>Spending</h1>
+      <PageHeader title="Spending" />
       <div className="row" style={{ marginBottom: 16 }}>
         <label>Month<input aria-label="Month" type="month" value={month ?? r?.month ?? ''} onChange={(e) => setMonth(e.target.value || undefined)} /></label>
         <label>

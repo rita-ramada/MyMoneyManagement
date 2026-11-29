@@ -3,6 +3,7 @@ import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, X
 import { api } from '../api';
 import { formatEuros } from '../format';
 import { ErrorText } from './Settings';
+import { PageHeader } from '../ui/PageHeader';
 
 const shortMonth = (m: string) => new Date(`${m}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' });
 const euroTick = (cents: number) => `${Math.round(cents / 100)} €`;
@@ -13,7 +14,7 @@ export default function NetWorth() {
   const latest = data.at(-1);
   return (
     <div className="page">
-      <h1>Net worth</h1>
+      <PageHeader title="Net worth" />
       <ErrorText error={series.error} />
       {series.data && data.length === 0 && <p className="muted">Add an account with an opening balance in Settings to start.</p>}
       {latest && (

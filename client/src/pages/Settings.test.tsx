@@ -1,7 +1,7 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { renderWithProviders } from '../test-utils';
 import { api } from '../api';
 import Settings from './Settings';
 
@@ -13,12 +13,14 @@ vi.mock('../api', async (orig) => {
 const m = api as unknown as Record<string, ReturnType<typeof vi.fn>>;
 
 function renderPage() {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={qc}><Settings /></QueryClientProvider>);
+  return renderWithProviders(<Settings />);
 }
 
 beforeEach(() => {
   for (const f of Object.values(m)) f.mockReset();
+  // The page header's notifications bell queries these.
+  m.listTransactions.mockResolvedValue([]);
+  m.listAccounts.mockResolvedValue([]);
   m.listAccounts.mockResolvedValue([]);
   m.listBankProfiles.mockResolvedValue([]);
   m.listCategories.mockResolvedValue([{ id: 1, name: 'Groceries', kind: 'expense' }]);

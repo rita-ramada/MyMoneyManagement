@@ -7,6 +7,7 @@ import AddTransactionForm from '../components/AddTransactionForm';
 import CategorySelect from '../components/CategorySelect';
 import { formatEuros } from '../format';
 import { ErrorText, useInvalidate } from './Settings';
+import { PageHeader } from '../ui/PageHeader';
 
 function filterFromParams(p: URLSearchParams): TransactionFilter {
   const cat = p.get('categoryId');
@@ -44,7 +45,7 @@ export default function Transactions() {
 
   return (
     <div className="page">
-      <h1>Transactions</h1>
+      <PageHeader title="Transactions" />
       <section>
         <div className="row">
           <label>

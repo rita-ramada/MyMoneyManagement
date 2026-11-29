@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { api } from '../api';
 import { formatEuros, parseEurosToCents, todayIso } from '../format';
 import { ErrorText } from '../ui/ErrorText';
+import { PageHeader } from '../ui/PageHeader';
 
 export { ErrorText };
 
@@ -225,7 +226,7 @@ function Backup() {
 export default function Settings() {
   return (
     <div className="page">
-      <h1>Settings</h1>
+      <PageHeader title="Settings" />
       <Accounts />
       <BankProfiles />
       <Categories />

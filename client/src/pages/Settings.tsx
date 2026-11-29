@@ -3,15 +3,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api } from '../api';
 import { formatEuros, parseEurosToCents, todayIso } from '../format';
+import { ErrorText } from '../ui/ErrorText';
+
+export { ErrorText };
 
 export function useInvalidate() {
   const qc = useQueryClient();
   return (...keys: string[]) => keys.forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
 }
 
-export function ErrorText({ error }: { error: unknown }) {
-  return error ? <p className="error" role="alert">{(error as Error).message}</p> : null;
-}
 
 function EditAccount({ account, onDone }: { account: Account; onDone: () => void }) {
   const invalidate = useInvalidate();

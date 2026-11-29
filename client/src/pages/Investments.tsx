@@ -212,7 +212,7 @@ function ValueChart({ rows }: { rows: HoldingReportRow[] }) {
           {rows.map((r) => <option key={r.holding.id} value={r.holding.id}>{r.holding.name}</option>)}
         </select>
       </div>
-      <ResponsiveContainer width="100%" height={280} initialDimension={{ width: 800, height: 280 }}>
+      <ResponsiveContainer width="100%" height={280} initialDimension={{ width: 320, height: 280 }}>
         <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <CartesianGrid vertical={false} stroke="var(--mm-border)" />
           <XAxis dataKey="month" tickFormatter={shortMonth} stroke="var(--mm-muted)" tickLine={false} />
@@ -244,7 +244,7 @@ function Donut({ title, data }: { title: string; data: { name: string; value: nu
     <section>
       <h2>{title}</h2>
       {total === 0 ? <p className="muted">Nothing to show yet.</p> : (
-        <ResponsiveContainer width="100%" height={240} initialDimension={{ width: 360, height: 240 }}>
+        <ResponsiveContainer width="100%" height={240} initialDimension={{ width: 320, height: 240 }}>
           <PieChart>
             <Pie data={data} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="85%" paddingAngle={1} stroke="var(--mm-card)" strokeWidth={2}>
               {data.map((d, i) => <Cell key={d.name} fill={SERIES[i % SERIES.length]} />)}

@@ -26,7 +26,7 @@ export default function NetWorth() {
           </div>
           <section>
             <h2>Over time</h2>
-            <ResponsiveContainer width="100%" height={320} initialDimension={{ width: 800, height: 320 }}>
+            <ResponsiveContainer width="100%" height={320} initialDimension={{ width: 320, height: 320 }}>
               <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
                 <CartesianGrid vertical={false} stroke="var(--mm-border)" />
                 <XAxis dataKey="month" tickFormatter={shortMonth} stroke="var(--mm-muted)" tickLine={false} />

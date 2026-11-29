@@ -13,9 +13,10 @@ export function PageHeader({ title, actions }: Props) {
   const navigate = useNavigate();
   const onImportPage = useLocation().pathname === '/import';
   return (
-    <Group justify="space-between" mb="lg" wrap="nowrap">
+    // Wraps on narrow screens so the header never makes the page wider than the phone.
+    <Group justify="space-between" mb="lg" gap="sm">
       <Title order={1} fz="1.6rem">{title}</Title>
-      <Group gap="sm" wrap="nowrap">
+      <Group gap="sm" ml="auto">
         {actions}
         <NotificationsBell />
         <Button variant="gradient" disabled={onImportPage} onClick={() => navigate('/import')}>

@@ -60,9 +60,14 @@ export default function Transactions() {
       <PageHeader title="Transactions" actions={actions} />
       <TransactionFilters filter={filter} accounts={accounts.data ?? []} categories={categories.data ?? []} onChange={setParam} />
 
-      {form && accounts.data && categories.data && (
-        <section>
-          <h2>{form === 'new' ? 'Add transaction' : 'Edit transaction'}</h2>
+      <Modal
+        opened={form !== null && !!accounts.data && !!categories.data}
+        onClose={() => setForm(null)}
+        title={form === 'new' ? 'Add transaction' : 'Edit transaction'}
+        size="lg"
+        centered
+      >
+        {form && accounts.data && categories.data && (
           <AddTransactionForm
             key={form === 'new' ? 'new' : form.id}
             accounts={accounts.data}
@@ -71,8 +76,8 @@ export default function Transactions() {
             onSaved={() => { setForm(null); changed(); }}
             onCancel={() => setForm(null)}
           />
-        </section>
-      )}
+        )}
+      </Modal>
 
       <ErrorText error={txs.error ?? recategorize.error ?? remove.error} />
       <Card p={0}>

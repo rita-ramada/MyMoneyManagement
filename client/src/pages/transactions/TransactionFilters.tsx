@@ -1,9 +1,14 @@
 import type { Account, Category } from '@mmm/shared/src/types';
 import { Card, Group, Select, TextInput } from '@mantine/core';
 import { MonthPickerInput } from '@mantine/dates';
+import { useDebouncedCallback } from '@mantine/hooks';
 import { IconSearch } from '@tabler/icons-react';
+import { useEffect, useState } from 'react';
 import type { TransactionFilter } from '../../api';
 import { categoryOptions } from './TransactionsTable';
+
+/** How long Search waits after the last keystroke before searching. */
+export const SEARCH_DEBOUNCE_MS = 300;
 
 export type FilterKey = 'accountId' | 'categoryId' | 'month' | 'q';
 
@@ -16,6 +21,11 @@ interface Props {
 }
 
 export function TransactionFilters({ filter, accounts, categories, onChange }: Props) {
+  // Search is typed into local state and only written to the URL (which triggers the
+  // server request) once typing pauses, so "shop" is one search, not four.
+  const [search, setSearch] = useState(filter.q ?? '');
+  const commitSearch = useDebouncedCallback((v: string) => onChange('q', v), SEARCH_DEBOUNCE_MS);
+  useEffect(() => { setSearch(filter.q ?? ''); }, [filter.q]);
   return (
     <Card mb="md">
       <Group gap="sm" align="end">
@@ -51,8 +61,8 @@ export function TransactionFilters({ filter, accounts, categories, onChange }: P
           placeholder="Description…"
           leftSection={<IconSearch size={16} />}
           style={{ flex: 1, minWidth: 180 }}
-          value={filter.q ?? ''}
-          onChange={(e) => onChange('q', e.currentTarget.value)}
+          value={search}
+          onChange={(e) => { const v = e.currentTarget.value; setSearch(v); commitSearch(v); }}
         />
       </Group>
     </Card>

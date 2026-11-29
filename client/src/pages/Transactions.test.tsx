@@ -160,6 +160,16 @@ describe('Transactions — add and edit form', () => {
 });
 
 describe('Transactions — filtering', () => {
+  test('typing in Search sends one search after you pause, not one per letter', async () => {
+    renderPage();
+    await screen.findByText('Mindpoint');
+    await userEvent.type(screen.getByLabelText('Search'), 'shop');
+    await waitFor(() => expect(m.listTransactions).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'shop' })));
+    const searched = m.listTransactions.mock.calls.map(([f]) => f?.q).filter(Boolean);
+    expect(searched).toEqual(['shop']);
+    expect(screen.getByLabelText('Search')).toHaveValue('shop');
+  });
+
   test('the table stays on screen while a new filter loads (no blink on each keystroke)', async () => {
     renderPage();
     await screen.findByText('Mindpoint');

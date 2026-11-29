@@ -159,13 +159,9 @@ function RecentCard() {
 }
 
 export default function Home() {
-  const navigate = useNavigate();
   return (
-    <Box maw={1200} mx="auto">
-      <PageHeader
-        title="Overview"
-        actions={<Button variant="gradient" onClick={() => navigate('/import')}>+ Import CSV</Button>}
-      />
+    <Box>
+      <PageHeader title="Overview" />
       <div className="home-grid">
         <NetWorthCard />
         <ThisMonthCard />

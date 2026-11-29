@@ -96,7 +96,7 @@ export default function Spending() {
 
           <section>
             <h2>Income vs expenses — last 12 months</h2>
-            <ResponsiveContainer width="100%" height={280} initialDimension={{ width: 800, height: 280 }}>
+            <ResponsiveContainer width="100%" height={280} initialDimension={{ width: 320, height: 280 }}>
               <ComposedChart data={r.last12} margin={{ top: 8, right: 8, bottom: 0, left: 8 }} barGap={2}>
                 <CartesianGrid vertical={false} stroke="var(--mm-border)" />
                 <XAxis dataKey="month" tickFormatter={shortMonth} stroke="var(--mm-muted)" tickLine={false} />

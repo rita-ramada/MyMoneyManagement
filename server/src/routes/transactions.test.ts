@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, test } from 'vitest';
-import type { Transaction } from '@mmm/shared/src/types';
+import type { Transaction, TransactionPage } from '@mmm/shared/src/types';
 import { createApp } from '../app';
 import type { AiCategorizer, AiItem } from '../categorize/ai';
 import { merchantKey } from '../categorize/text';
@@ -77,7 +77,7 @@ describe('PATCH /api/transactions/:id', () => {
     const res = await request(app).patch(`/api/transactions/${a.id}`).send({ categoryId: catId('Groceries') });
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ id: a.id, categoryId: catId('Groceries'), categorySource: 'manual' });
-    const other = (await request(app).get('/api/transactions').query({ categoryId: 'none' })).body as Transaction[];
+    const other = ((await request(app).get('/api/transactions').query({ categoryId: 'none' })).body as TransactionPage).rows;
     expect(other.map((t) => t.id)).toEqual([b.id]);
     expect(rules()).toEqual([{ k: merchantKey('CONTINENTE 123'), c: catId('Groceries') }]);
     // Changing again updates the existing rule.
@@ -126,9 +126,10 @@ describe('GET /api/transactions and export', () => {
   });
 
   test('newest first and filters', async () => {
-    const all = (await request(app).get('/api/transactions')).body as Transaction[];
-    expect(all.map((t) => t.date)).toEqual(['2026-04-10', '2026-04-01', '2026-03-05']);
-    const get = async (q: object) => ((await request(app).get('/api/transactions').query(q)).body as Transaction[]).length;
+    const all = (await request(app).get('/api/transactions')).body as TransactionPage;
+    expect(all.rows.map((t) => t.date)).toEqual(['2026-04-10', '2026-04-01', '2026-03-05']);
+    expect(all.total).toBe(3);
+    const get = async (q: object) => ((await request(app).get('/api/transactions').query(q)).body as TransactionPage).total;
     expect(await get({ accountId: 2 })).toBe(1);
     expect(await get({ month: '2026-04' })).toBe(2);
     expect(await get({ q: 'CAFÉ' })).toBe(1);
@@ -139,8 +140,50 @@ describe('GET /api/transactions and export', () => {
   });
 
   test('categoryId=none returns only uncategorized rows', async () => {
-    const rows = (await request(app).get('/api/transactions').query({ categoryId: 'none' })).body as Transaction[];
+    const { rows } = (await request(app).get('/api/transactions').query({ categoryId: 'none' })).body as TransactionPage;
     expect(rows.every((t) => t.categoryId === null)).toBe(true);
+  });
+
+  test('pages with a stable order and an exact total', async () => {
+    await post({ ...base, date: '2026-04-10', description: 'A' });
+    await post({ ...base, date: '2026-04-10', description: 'B' });
+    const page = async (q: object) => (await request(app).get('/api/transactions').query(q)).body as TransactionPage;
+    const p1 = await page({ pageSize: 2, page: 1 });
+    const p2 = await page({ pageSize: 2, page: 2 });
+    const p3 = await page({ pageSize: 2, page: 3 });
+    expect(p1.total).toBe(5);
+    expect([...p1.rows, ...p2.rows, ...p3.rows].map((t) => t.id)).toEqual((await page({})).rows.map((t) => t.id));
+    expect(p3.rows).toHaveLength(1);
+    expect(await page({ pageSize: 2, page: 9 })).toEqual({ rows: [], total: 5 });
+    expect((await page({})).rows).toHaveLength(5);
+  });
+
+  test('search is literal for % and _, and counts match', async () => {
+    await post({ ...base, description: 'DISCOUNT 50% OFF' });
+    await post({ ...base, description: 'FOO_BAR' });
+    const body = async (q: string) => (await request(app).get('/api/transactions').query({ q })).body as TransactionPage;
+    expect((await body('50%')).total).toBe(1);
+    expect((await body('_')).rows.map((t) => t.description)).toEqual(['FOO_BAR']);
+  });
+
+  test('search folds non-ASCII capitals (bank exports are all caps)', async () => {
+    await post({ ...base, description: 'PASTELARIA SÃO JOÃO' });
+    const got = (await request(app).get('/api/transactions').query({ q: 'são joão' })).body as TransactionPage;
+    expect(got.rows.map((t) => t.description)).toEqual(['PASTELARIA SÃO JOÃO']);
+  });
+
+  test('origin filter', async () => {
+    db.prepare("INSERT INTO import_batches (account_id, file_name, imported_at) VALUES (1, 'x.csv', '2026-04-11T00:00:00Z')").run();
+    db.prepare(`INSERT INTO transactions (account_id, date, description, merchant_key, amount_cents, category_id,
+      category_source, origin, import_batch_id, dedupe_hash) VALUES (1, '2026-02-01', 'IMPORTED', 'IMPORTED', -100, NULL, 'none', 'import', 1, 'h-imp')`).run();
+    const get = async (origin: string) => (await request(app).get('/api/transactions').query({ origin })).body as TransactionPage;
+    expect((await get('import')).rows.map((t) => t.description)).toEqual(['IMPORTED']);
+    expect((await get('manual')).total).toBe(3);
+  });
+
+  test('invalid paging is 400', async () => {
+    for (const q of [{ page: 0 }, { page: 'x' }, { pageSize: 0 }, { pageSize: 101 }, { origin: 'bank' }])
+      expect((await request(app).get('/api/transactions').query(q)).status).toBe(400);
   });
 
   test('invalid query params are 400', async () => {

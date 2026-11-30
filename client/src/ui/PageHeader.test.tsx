@@ -13,7 +13,7 @@ vi.mock('../api', async (orig) => {
 const m = api as unknown as Record<string, ReturnType<typeof vi.fn>>;
 
 beforeEach(() => {
-  m.listTransactions.mockResolvedValue([]);
+  m.listTransactions.mockResolvedValue({ rows: [], total: 0 });
   m.listAccounts.mockResolvedValue([]);
 });
 

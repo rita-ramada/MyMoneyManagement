@@ -13,27 +13,27 @@ export interface AppNotification {
 }
 
 const STALE_AFTER_DAYS = 30;
+const BELL_STALE_MS = 30_000;
+const ONE_ROW = { pageSize: 1 };
 const DAY_MS = 86_400_000;
 const shortDate = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
-/** Pure rules behind the bell. `all` must be sorted newest first (as the server returns it). */
+/** Pure rules behind the bell. `latestImport` is the newest row with origin 'import', if any. */
 export function buildNotifications(input: {
-  uncategorized: Transaction[]; all: Transaction[]; accounts: Account[]; today: string;
+  uncategorizedCount: number; latestImport: Transaction | undefined; accounts: Account[]; today: string;
 }): AppNotification[] {
-  const { uncategorized, all, accounts, today } = input;
+  const { uncategorizedCount: n, latestImport: lastImport, accounts, today } = input;
   if (accounts.length === 0) {
     return [{ id: 'no-accounts', title: 'No accounts yet', detail: 'Add your bank account to start', actionLabel: 'Set up', to: '/settings', tone: 'amber' }];
   }
   const out: AppNotification[] = [];
-  const n = uncategorized.length;
   if (n > 0) {
     out.push({
       id: 'uncategorized', title: `${n} uncategorized transaction${n === 1 ? '' : 's'}`,
       detail: 'Pick a category so reports are right', actionLabel: 'Review', to: '/transactions?categoryId=none', tone: 'violet',
     });
   }
-  const lastImport = all.find((t) => t.origin === 'import');
   if (!lastImport) {
     out.push({ id: 'no-imports', title: 'No imports yet', detail: 'Import a bank CSV to get started', actionLabel: 'Import', to: '/import', tone: 'amber' });
   } else {
@@ -52,14 +52,26 @@ export function buildNotifications(input: {
 
 /** Bell items from existing endpoints. Any failing query → no items (the bell must never break a page). */
 export function useNotifications(): { items: AppNotification[]; isLoading: boolean } {
-  const uncategorized = useQuery({ queryKey: ['transactions', { categoryId: 'none' }], queryFn: () => api.listTransactions({ categoryId: 'none' }) });
-  const all = useQuery({ queryKey: ['transactions', {}], queryFn: () => api.listTransactions({}) });
-  const accounts = useQuery({ queryKey: ['accounts'], queryFn: api.listAccounts });
-  const queries = [uncategorized, all, accounts];
+  // The header remounts on every page; a short staleTime stops a refetch per navigation (#14).
+  // Imports and edits still invalidate these keys, so the bell stays current.
+  const uncategorized = useQuery({
+    queryKey: ['transactions', { categoryId: 'none' }, ONE_ROW],
+    queryFn: () => api.listTransactions({ categoryId: 'none' }, ONE_ROW),
+    staleTime: BELL_STALE_MS,
+  });
+  const imported = useQuery({
+    queryKey: ['transactions', { origin: 'import' }, ONE_ROW],
+    queryFn: () => api.listTransactions({ origin: 'import' }, ONE_ROW),
+    staleTime: BELL_STALE_MS,
+  });
+  const accounts = useQuery({ queryKey: ['accounts'], queryFn: api.listAccounts, staleTime: BELL_STALE_MS });
+  const queries = [uncategorized, imported, accounts];
   const isLoading = queries.some((q) => q.isLoading);
-  if (queries.some((q) => q.isError) || !uncategorized.data || !all.data || !accounts.data) return { items: [], isLoading };
+  if (queries.some((q) => q.isError) || !uncategorized.data || !imported.data || !accounts.data) return { items: [], isLoading };
   return {
-    items: buildNotifications({ uncategorized: uncategorized.data, all: all.data, accounts: accounts.data, today: todayIso() }),
+    items: buildNotifications({
+      uncategorizedCount: uncategorized.data.total, latestImport: imported.data.rows[0], accounts: accounts.data, today: todayIso(),
+    }),
     isLoading,
   };
 }

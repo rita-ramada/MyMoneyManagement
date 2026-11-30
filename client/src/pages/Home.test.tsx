@@ -53,7 +53,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date('2026-11-29T12:00:00'));
   for (const f of Object.values(m)) f.mockReset();
   m.listAccounts.mockResolvedValue([{ id: 1, name: 'Santander', bankProfileId: 1, openingBalanceCents: 0, openingBalanceDate: '2026-01-01' }]);
-  m.listTransactions.mockResolvedValue([]);
+  m.listTransactions.mockResolvedValue({ rows: [], total: 0 });
   m.netWorth.mockResolvedValue([point('2026-10', 1809500), point('2026-11', 1852900)]);
   m.spendingReport.mockResolvedValue(report());
 });
@@ -111,7 +111,7 @@ describe('Home — this month', () => {
 
   test('empty current month offers the latest month with data', async () => {
     m.spendingReport.mockImplementation(async (month: string) => (month === '2026-11' ? emptyReport('2026-11') : report({ month })));
-    m.listTransactions.mockResolvedValue([tx({ date: '2026-08-29' })]);
+    m.listTransactions.mockResolvedValue({ rows: [tx({ date: '2026-08-29' })], total: 1 });
     renderHome();
     expect(await screen.findByText('No transactions in November 2026 yet.')).toBeInTheDocument();
     await userEvent.click(await screen.findByRole('button', { name: 'Show August 2026 instead' }));
@@ -121,14 +121,16 @@ describe('Home — this month', () => {
 });
 
 describe('Home — recent and actions', () => {
-  test('shows at most 6 recent rows, with signed amounts', async () => {
-    const rows = [tx({ description: 'Salary', amountCents: 500 }), ...Array.from({ length: 7 }, (_, i) => tx({ description: `Row ${i}` }))];
-    m.listTransactions.mockResolvedValue(rows);
+  test('asks for 6 recent rows and shows them with signed amounts', async () => {
+    const rows = [tx({ description: 'Salary', amountCents: 500 }), ...Array.from({ length: 5 }, (_, i) => tx({ description: `Row ${i}` }))];
+    m.listTransactions.mockResolvedValue({ rows, total: 80 });
     renderHome();
     expect(await screen.findByText('Salary')).toBeInTheDocument();
     expect(screen.getByText(norm(`+${formatEuros(500)}`))).toBeInTheDocument();
     expect(screen.getByText('Row 4')).toBeInTheDocument();
-    expect(screen.queryByText('Row 5')).toBeNull();
+    expect(m.listTransactions).toHaveBeenCalledWith({}, { pageSize: 6 });
+    // Home and its bell only ever ask for small pages.
+    for (const [, paging] of m.listTransactions.mock.calls) expect(paging?.pageSize).toBeLessThanOrEqual(6);
   });
 
   test('"+ Import CSV" goes to the import page', async () => {

@@ -67,16 +67,22 @@ function Figure({ label, cents }: { label: string; cents: number }) {
   );
 }
 
+/** Newest rows, shared by Recent and the this-month fallback so Home makes one small request. */
+function useRecent() {
+  const paging = { pageSize: RECENT_ROWS };
+  return useQuery({ queryKey: ['transactions', {}, paging], queryFn: () => api.listTransactions({}, paging) });
+}
+
 function ThisMonthCard() {
   const current = currentMonthIso();
   const [month, setMonth] = useState(current);
   const report = useQuery({ queryKey: ['spending', month, undefined], queryFn: () => api.spendingReport(month, undefined) });
-  const latest = useQuery({ queryKey: ['transactions', {}], queryFn: () => api.listTransactions({}) });
+  const latest = useRecent();
   const r = report.data;
   // Only categories with spending this month; the server also lists last month's (cents 0) and net refunds (< 0).
   const spent = r ? r.byCategory.filter((c) => c.cents > 0) : [];
   const isEmpty = r && r.totalExpenseCents === 0 && r.totalIncomeCents === 0 && r.investedCents === 0 && spent.length === 0;
-  const fallback = latest.data?.[0]?.date.slice(0, 7);
+  const fallback = latest.data?.rows[0]?.date.slice(0, 7);
   const total = spent.reduce((s, c) => s + c.cents, 0);
 
   return (
@@ -132,8 +138,8 @@ function ThisMonthCard() {
 }
 
 function RecentCard() {
-  const q = useQuery({ queryKey: ['transactions', {}], queryFn: () => api.listTransactions({}) });
-  const rows = (q.data ?? []).slice(0, RECENT_ROWS);
+  const q = useRecent();
+  const rows = q.data?.rows ?? [];
   return (
     <Card className="home-span">
       <Group justify="space-between" mb="xs">

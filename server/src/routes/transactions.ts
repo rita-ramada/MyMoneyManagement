@@ -17,6 +17,12 @@ const filterSchema = z.object({
   month: isoMonth.optional(),
   q: z.string().optional(),
   uncategorized: z.literal('1').optional(),
+  origin: z.enum(['import', 'manual']).optional(),
+});
+
+const pageSchema = z.object({
+  page: intStr.pipe(z.number().int().min(1)).default(1),
+  pageSize: intStr.pipe(z.number().int().min(1).max(100)).default(50),
 });
 
 const createSchema = z.object({
@@ -53,6 +59,7 @@ function parseFilter(query: unknown, res: Response): repo.TransactionFilter | un
     categoryId: f.categoryId ?? (f.uncategorized ? 'none' : undefined),
     month: f.month,
     q: f.q,
+    origin: f.origin,
   };
 }
 
@@ -65,7 +72,9 @@ export function transactionsRouter(db: Database): Router {
 
   r.get('/transactions', (req, res) => {
     const f = parseFilter(req.query, res);
-    if (f) res.json(repo.listTransactions(db, f));
+    if (!f) return;
+    const p = parse(pageSchema, req.query, res);
+    if (p) res.json(repo.listTransactionsPage(db, f, p));
   });
 
   r.post('/transactions', (req, res) => {

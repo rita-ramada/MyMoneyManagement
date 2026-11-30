@@ -20,6 +20,7 @@ beforeEach(() => {
   });
   m.getSettings.mockResolvedValue({ transferPatterns: [], aiEnabled: false, aiConfigured: false });
   m.investmentsReport.mockResolvedValue({ holdings: [] });
+  m.listTransactions.mockResolvedValue({ rows: [], total: 0 });
 });
 
 const rail = () => within(screen.getByRole('navigation', { name: 'Main' }));

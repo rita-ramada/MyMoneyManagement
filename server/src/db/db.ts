@@ -9,6 +9,8 @@ export function openDb(file: string): Database.Database {
   const db = new Database(file);
   db.pragma('foreign_keys = ON');
   if (file !== ':memory:') db.pragma('journal_mode = WAL');
+  // SQLite's lower() only folds ASCII; search must match "CAFÉ" to "Café".
+  db.function('ulower', { deterministic: true }, (s: unknown) => (s == null ? null : String(s).toLowerCase()));
   migrate(db);
   return db;
 }

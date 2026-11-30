@@ -28,6 +28,12 @@ export interface BankProfile {
   invertSign: boolean;
 }
 
+/** One page of a transactions list; `total` counts every matching row. */
+export interface TransactionPage {
+  rows: Transaction[];
+  total: number;
+}
+
 export interface Transaction {
   id: number;
   accountId: number;

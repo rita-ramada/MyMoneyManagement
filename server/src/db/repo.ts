@@ -1,6 +1,6 @@
 import type { Database } from 'better-sqlite3';
 import type {
-  Account, BankProfile, Category, Holding, HoldingContribution, HoldingValuation, Rule, Transaction,
+  Account, BankProfile, Category, Holding, HoldingContribution, HoldingValuation, Rule, Transaction, TransactionPage,
 } from '@mmm/shared/src/types';
 
 export function listCategories(db: Database): Category[] {
@@ -289,10 +289,10 @@ export interface TransactionFilter {
   to?: string;
   /** Case-insensitive substring of the description. */
   q?: string;
+  origin?: Transaction['origin'];
 }
 
-/** Newest first. */
-export function listTransactions(db: Database, f: TransactionFilter): Transaction[] {
+function transactionWhere(f: TransactionFilter): { sql: string; args: (string | number)[] } {
   const where: string[] = [];
   const args: (string | number)[] = [];
   if (f.accountId !== undefined) { where.push('account_id = ?'); args.push(f.accountId); }
@@ -301,13 +301,29 @@ export function listTransactions(db: Database, f: TransactionFilter): Transactio
   if (f.month !== undefined) { where.push('substr(date, 1, 7) = ?'); args.push(f.month); }
   if (f.from !== undefined) { where.push('date >= ?'); args.push(f.from); }
   if (f.to !== undefined) { where.push('date <= ?'); args.push(f.to); }
-  const sql = `SELECT * FROM transactions ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY date DESC, id DESC`;
-  let list = (db.prepare(sql).all(...args) as TransactionRow[]).map(toTransaction);
-  if (f.q) {
-    const q = f.q.toLowerCase();
-    list = list.filter((t) => t.description.toLowerCase().includes(q));
-  }
-  return list;
+  if (f.origin !== undefined) { where.push('origin = ?'); args.push(f.origin); }
+  // instr, not LIKE, so % and _ in a search match literally.
+  if (f.q) { where.push('instr(ulower(description), ?) > 0'); args.push(f.q.toLowerCase()); }
+  return { sql: where.length ? `WHERE ${where.join(' AND ')}` : '', args };
+}
+
+/** Newest first. */
+export function listTransactions(db: Database, f: TransactionFilter): Transaction[] {
+  const w = transactionWhere(f);
+  return (db.prepare(`SELECT * FROM transactions ${w.sql} ORDER BY date DESC, id DESC`).all(...w.args) as TransactionRow[])
+    .map(toTransaction);
+}
+
+/** One page, newest first, plus the count of every matching row. */
+export function listTransactionsPage(
+  db: Database, f: TransactionFilter, p: { page: number; pageSize: number },
+): TransactionPage {
+  const w = transactionWhere(f);
+  const { n } = db.prepare(`SELECT count(*) AS n FROM transactions ${w.sql}`).get(...w.args) as { n: number };
+  const rows = (db
+    .prepare(`SELECT * FROM transactions ${w.sql} ORDER BY date DESC, id DESC LIMIT ? OFFSET ?`)
+    .all(...w.args, p.pageSize, (p.page - 1) * p.pageSize) as TransactionRow[]).map(toTransaction);
+  return { rows, total: n };
 }
 
 export type TransactionPatch = Partial<

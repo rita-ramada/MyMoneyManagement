@@ -166,6 +166,12 @@ describe('GET /api/transactions and export', () => {
     expect((await body('_')).rows.map((t) => t.description)).toEqual(['FOO_BAR']);
   });
 
+  test('search folds non-ASCII capitals (bank exports are all caps)', async () => {
+    await post({ ...base, description: 'PASTELARIA SÃO JOÃO' });
+    const got = (await request(app).get('/api/transactions').query({ q: 'são joão' })).body as TransactionPage;
+    expect(got.rows.map((t) => t.description)).toEqual(['PASTELARIA SÃO JOÃO']);
+  });
+
   test('origin filter', async () => {
     db.prepare("INSERT INTO import_batches (account_id, file_name, imported_at) VALUES (1, 'x.csv', '2026-04-11T00:00:00Z')").run();
     db.prepare(`INSERT INTO transactions (account_id, date, description, merchant_key, amount_cents, category_id,

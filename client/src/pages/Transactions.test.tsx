@@ -249,6 +249,14 @@ describe('Transactions — paging', () => {
     expect(await screen.findByText('Mindpoint')).toBeInTheDocument();
   });
 
+  test('stepping back never flashes the "no matches" message', async () => {
+    m.listTransactions.mockImplementation((_f: unknown, p: { page: number }) =>
+      (p.page === 2 ? Promise.resolve({ rows: [], total: 50 }) : new Promise(() => {}))); // page 1 still loading
+    renderPage('/transactions?page=2');
+    await waitFor(() => expect(lastPaging()).toEqual({ page: 1, pageSize: 50 }));
+    expect(screen.queryByText('No transactions match these filters.')).toBeNull();
+  });
+
   test('export ignores paging', async () => {
     totalOf(120);
     renderPage('/transactions?page=2&size=25&month=2026-08');

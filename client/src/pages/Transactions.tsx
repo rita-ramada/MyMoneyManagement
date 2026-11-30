@@ -113,7 +113,8 @@ export default function Transactions() {
       <ErrorText error={txs.error ?? recategorize.error ?? remove.error} />
       <Card p={0}>
         {txs.isLoading && <Skeleton height={240} />}
-        {txs.data?.rows.length === 0 && <EmptyState message="No transactions match these filters." />}
+        {/* total, not rows: an emptied last page is stepping back, not "no matches" */}
+        {txs.data?.total === 0 && <EmptyState message="No transactions match these filters." />}
         {!!txs.data?.rows.length && (
           <TransactionsTable
             rows={txs.data.rows}

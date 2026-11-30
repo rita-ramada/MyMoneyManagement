@@ -18,6 +18,7 @@ const tx = (p: Partial<Transaction>): Transaction => ({
   categoryId: null, categorySource: 'none', origin: 'manual', importBatchId: null, dedupeHash: 'h', ...p,
 });
 const account = { id: 1, name: 'Santander', bankProfileId: 1, openingBalanceCents: 0, openingBalanceDate: '2026-01-01' };
+const page = (rows: Transaction[], total = rows.length) => ({ rows, total });
 const isoDaysAgo = (n: number) => {
   const d = new Date();
   d.setDate(d.getDate() - n);
@@ -42,7 +43,7 @@ describe('NotificationsBell', () => {
   test('shows a count, lists items, and navigates on action', async () => {
     const uncategorized = [tx({ id: 1 }), tx({ id: 2 }), tx({ id: 3 })];
     m.listTransactions.mockImplementation(async (f: { categoryId?: unknown }) =>
-      f.categoryId === 'none' ? uncategorized : [tx({ id: 9, origin: 'import', date: isoDaysAgo(92) })]);
+      f.categoryId === 'none' ? page(uncategorized) : page([tx({ id: 9, origin: 'import', date: isoDaysAgo(92) })]));
     renderBell();
     const bell = screen.getByRole('button', { name: 'Notifications' });
     await waitFor(() => expect(bell.parentElement).toHaveTextContent('2'));
@@ -55,13 +56,23 @@ describe('NotificationsBell', () => {
 
   test('nothing to report → no badge and "All caught up"', async () => {
     m.listTransactions.mockImplementation(async (f: { categoryId?: unknown }) =>
-      f.categoryId === 'none' ? [] : [tx({ origin: 'import', date: isoDaysAgo(2) })]);
+      f.categoryId === 'none' ? page([]) : page([tx({ origin: 'import', date: isoDaysAgo(2) })]));
     renderBell();
     await waitFor(() => expect(m.listTransactions).toHaveBeenCalledTimes(2));
     const bell = screen.getByRole('button', { name: 'Notifications' });
     expect(bell.parentElement?.textContent).toBe('');
     await userEvent.click(bell);
     expect(await screen.findByText('All caught up')).toBeInTheDocument();
+  });
+
+  test('asks for one row each and uses total for the count', async () => {
+    m.listTransactions.mockImplementation(async (f: { categoryId?: unknown }) =>
+      f.categoryId === 'none' ? page([tx({ id: 1 })], 42) : page([tx({ id: 9, origin: 'import', date: isoDaysAgo(2) })], 500));
+    renderBell();
+    await userEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+    expect(await screen.findByText('42 uncategorized transactions')).toBeInTheDocument();
+    expect(m.listTransactions).toHaveBeenCalledWith({ categoryId: 'none' }, { pageSize: 1 });
+    expect(m.listTransactions).toHaveBeenCalledWith({ origin: 'import' }, { pageSize: 1 });
   });
 
   test('a failing query still renders the bell without a badge', async () => {

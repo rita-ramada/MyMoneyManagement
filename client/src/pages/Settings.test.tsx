@@ -19,7 +19,7 @@ function renderPage() {
 beforeEach(() => {
   for (const f of Object.values(m)) f.mockReset();
   // The page header's notifications bell queries these.
-  m.listTransactions.mockResolvedValue([]);
+  m.listTransactions.mockResolvedValue({ rows: [], total: 0 });
   m.listAccounts.mockResolvedValue([]);
   m.listAccounts.mockResolvedValue([]);
   m.listBankProfiles.mockResolvedValue([]);

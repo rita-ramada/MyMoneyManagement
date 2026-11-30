@@ -1,6 +1,6 @@
 import type {
   Account, BankProfile, Category, CommitRow, Holding, HoldingContribution, HoldingPoint, HoldingValuation,
-  ImportPreview, Rule, SpendingSummary, Transaction,
+  ImportPreview, Rule, SpendingSummary, Transaction, TransactionPage,
 } from '@mmm/shared/src/types';
 
 export class ApiError extends Error {
@@ -32,8 +32,9 @@ export type AccountInput = Omit<Account, 'id'>;
 export type ProfileInput = Omit<BankProfile, 'id'>;
 export interface Settings { transferPatterns: string[]; aiEnabled: boolean; aiConfigured: boolean }
 export interface TransactionFilter {
-  accountId?: number; categoryId?: number | 'none'; month?: string; q?: string;
+  accountId?: number; categoryId?: number | 'none'; month?: string; q?: string; origin?: 'import' | 'manual';
 }
+export interface Paging { page?: number; pageSize?: number }
 export interface TransactionInput {
   accountId: number; date: string; description: string; amountCents: number; categoryId: number | null;
 }
@@ -43,7 +44,9 @@ export interface HoldingReportRow {
 }
 export interface NetWorthPoint { month: string; bankCents: number; investmentsCents: number; totalCents: number }
 
-const txQuery = (f: TransactionFilter) => qs({ accountId: f.accountId, categoryId: f.categoryId, month: f.month, q: f.q });
+const txFields = (f: TransactionFilter) =>
+  ({ accountId: f.accountId, categoryId: f.categoryId, month: f.month, q: f.q, origin: f.origin });
+const txQuery = (f: TransactionFilter) => qs(txFields(f));
 
 export const api = {
   listAccounts: () => call<Account[]>('GET', '/accounts'),
@@ -75,7 +78,8 @@ export const api = {
   importCommit: (b: { accountId: number; fileName: string; rows: CommitRow[] }) =>
     call<{ batchId: number; saved: number; skipped: number }>('POST', '/import/commit', b),
 
-  listTransactions: (f: TransactionFilter = {}) => call<Transaction[]>('GET', `/transactions${txQuery(f)}`),
+  listTransactions: (f: TransactionFilter = {}, p: Paging = {}) =>
+    call<TransactionPage>('GET', `/transactions${qs({ ...txFields(f), page: p.page, pageSize: p.pageSize })}`),
   createTransaction: (t: TransactionInput) => call<Transaction>('POST', '/transactions', t),
   updateTransaction: (id: number, p: Partial<Omit<TransactionInput, 'accountId'>>) =>
     call<Transaction>('PATCH', `/transactions/${id}`, p),

@@ -83,10 +83,10 @@ export default function Transactions() {
       <ErrorText error={txs.error ?? recategorize.error ?? remove.error} />
       <Card p={0}>
         {txs.isLoading && <Skeleton height={240} />}
-        {txs.data?.length === 0 && <EmptyState message="No transactions match these filters." />}
-        {!!txs.data?.length && (
+        {txs.data?.rows.length === 0 && <EmptyState message="No transactions match these filters." />}
+        {!!txs.data?.rows.length && (
           <TransactionsTable
-            rows={txs.data}
+            rows={txs.data.rows}
             accounts={accounts.data ?? []}
             categories={categories.data ?? []}
             editing={editMode}

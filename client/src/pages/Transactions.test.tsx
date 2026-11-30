@@ -32,7 +32,7 @@ beforeEach(() => {
   for (const f of Object.values(m)) f.mockReset();
   m.listAccounts.mockResolvedValue([santander]);
   m.listCategories.mockResolvedValue(categories);
-  m.listTransactions.mockResolvedValue(rows);
+  m.listTransactions.mockResolvedValue({ rows, total: rows.length });
   m.updateTransaction.mockResolvedValue(rows[0]);
   m.deleteTransaction.mockResolvedValue(undefined);
 });

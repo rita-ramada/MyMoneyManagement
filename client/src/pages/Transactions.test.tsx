@@ -202,6 +202,15 @@ describe('Transactions — paging', () => {
     expect(lastPaging()).toEqual({ page: 3, pageSize: 25 });
   });
 
+  test('10 rows per page is an option', async () => {
+    totalOf(120);
+    renderPage('/transactions?size=10&page=2');
+    expect(await label('Showing 11–20 of 120')).toBeInTheDocument();
+    expect(lastPaging()).toEqual({ page: 2, pageSize: 10 });
+    await userEvent.click(screen.getByLabelText('Rows', { selector: 'input' }));
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['10', '25', '50', '100']);
+  });
+
   test('big totals are grouped with a space', async () => {
     totalOf(1234);
     renderPage();

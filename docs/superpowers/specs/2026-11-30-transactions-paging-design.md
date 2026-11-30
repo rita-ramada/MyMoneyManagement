@@ -6,7 +6,7 @@ Date: 2026-11-30 · Status: approved by owner
 `GET /api/transactions` returns every matching row, and the Transactions page renders all of them in one table. As history grows, the page gets long and the response gets large. Home's Recent card and the notifications bell use the same unbounded request. On top of that, the bell refetches on every navigation (#14).
 
 ## Goals
-- **Server paging.** `GET /api/transactions` accepts `page` (an integer ≥ 1) and `pageSize` (an integer from 1 to 100). Other values return 400. The page's size switch offers 25 / 50 / 100. It returns `{ rows, total }`, where `total` counts every matching row. Without these parameters it returns page 1 with 50 rows. A page past the end returns `rows: []` with the real `total`.
+- **Server paging.** `GET /api/transactions` accepts `page` (an integer ≥ 1) and `pageSize` (an integer from 1 to 100). Other values return 400. The page's size switch offers 10 / 25 / 50 / 100 (10 added at the owner's request on 2026-11-30). It returns `{ rows, total }`, where `total` counts every matching row. Without these parameters it returns page 1 with 50 rows. A page past the end returns `rows: []` with the real `total`.
 - **Search in SQL.** Search filtering moves from JavaScript into the query, so `LIMIT`/`OFFSET` and `COUNT(*)` are correct. Matching stays case-insensitive and Unicode-aware ("CAFÉ" finds "Café"). A lowercase function is registered on the connection, because SQLite's `lower()` only handles ASCII.
 - **`origin` filter.** `origin=import|manual` is added, so the bell can ask for the newest *imported* row (a manual entry can be newer than it).
 - **Transactions page:**

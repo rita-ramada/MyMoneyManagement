@@ -164,7 +164,7 @@ describe('Transactions — filtering', () => {
     renderPage();
     await screen.findByText('Mindpoint');
     await userEvent.type(screen.getByLabelText('Search'), 'shop');
-    await waitFor(() => expect(m.listTransactions).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'shop' })));
+    await waitFor(() => expect(m.listTransactions).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'shop' }), expect.anything()));
     const searched = m.listTransactions.mock.calls.map(([f]) => f?.q).filter(Boolean);
     expect(searched).toEqual(['shop']);
     expect(screen.getByLabelText('Search')).toHaveValue('shop');
@@ -175,7 +175,93 @@ describe('Transactions — filtering', () => {
     await screen.findByText('Mindpoint');
     m.listTransactions.mockImplementation(() => new Promise(() => {})); // next load never finishes
     await userEvent.type(screen.getByLabelText('Search'), 'm');
-    await waitFor(() => expect(m.listTransactions).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'm' })));
+    await waitFor(() => expect(m.listTransactions).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'm' }), expect.anything()));
     expect(screen.getByText('Mindpoint')).toBeInTheDocument();
+  });
+});
+
+describe('Transactions — paging', () => {
+  const totalOf = (total: number) => m.listTransactions.mockImplementation(async () => ({ rows, total }));
+  const lastPaging = () => m.listTransactions.mock.calls.at(-1)?.[1];
+  const label = (text: string) => screen.findByText((_, el) => el?.tagName === 'P' && norm(el.textContent) === text);
+
+  test('shows the range label and pages', async () => {
+    totalOf(120);
+    renderPage();
+    expect(await label('Showing 1–50 of 120')).toBeInTheDocument();
+    expect(lastPaging()).toEqual({ page: 1, pageSize: 50 });
+    await userEvent.click(screen.getByRole('button', { name: '2' }));
+    await waitFor(() => expect(lastPaging()).toEqual({ page: 2, pageSize: 50 }));
+    expect(await label('Showing 51–100 of 120')).toBeInTheDocument();
+  });
+
+  test('page and size come from the URL', async () => {
+    totalOf(120);
+    renderPage('/transactions?page=3&size=25');
+    expect(await label('Showing 51–75 of 120')).toBeInTheDocument();
+    expect(lastPaging()).toEqual({ page: 3, pageSize: 25 });
+  });
+
+  test('big totals are grouped with a space', async () => {
+    totalOf(1234);
+    renderPage();
+    expect(await label('Showing 1–50 of 1 234')).toBeInTheDocument();
+  });
+
+  test('bad paging params fall back to defaults', async () => {
+    totalOf(120);
+    renderPage('/transactions?page=abc&size=7');
+    await screen.findByText('Mindpoint');
+    expect(lastPaging()).toEqual({ page: 1, pageSize: 50 });
+  });
+
+  test('changing a filter or the size goes back to page 1', async () => {
+    totalOf(500);
+    renderPage('/transactions?page=3');
+    await screen.findByText('Mindpoint');
+    expect(lastPaging()).toEqual({ page: 3, pageSize: 50 });
+    await userEvent.type(screen.getByLabelText('Search'), 'shop');
+    await waitFor(() => expect(m.listTransactions).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'shop' }), { page: 1, pageSize: 50 }));
+
+    await userEvent.click(screen.getByRole('button', { name: '3' }));
+    await waitFor(() => expect(lastPaging()).toEqual({ page: 3, pageSize: 50 }));
+    await userEvent.click(screen.getByLabelText('Rows', { selector: 'input' }));
+    await userEvent.click(await screen.findByRole('option', { name: '100' }));
+    await waitFor(() => expect(lastPaging()).toEqual({ page: 1, pageSize: 100 }));
+  });
+
+  test('edit mode survives paging', async () => {
+    totalOf(120);
+    renderPage();
+    await screen.findByText('Mindpoint');
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    await userEvent.click(screen.getByRole('button', { name: '2' }));
+    await waitFor(() => expect(lastPaging()).toEqual({ page: 2, pageSize: 50 }));
+    expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument();
+    expect(screen.getAllByLabelText(/Category for/, { selector: 'input' }).length).toBeGreaterThan(0);
+  });
+
+  test('an emptied last page steps back to the new last page', async () => {
+    m.listTransactions.mockImplementation(async (_f: unknown, p: { page: number }) =>
+      (p.page === 3 ? { rows: [], total: 100 } : { rows, total: 100 }));
+    renderPage('/transactions?page=3');
+    await waitFor(() => expect(lastPaging()).toEqual({ page: 2, pageSize: 50 }));
+    expect(await screen.findByText('Mindpoint')).toBeInTheDocument();
+  });
+
+  test('export ignores paging', async () => {
+    totalOf(120);
+    renderPage('/transactions?page=2&size=25&month=2026-08');
+    await screen.findByText('Mindpoint');
+    const href = screen.getByRole('link', { name: 'Export CSV' }).getAttribute('href') ?? '';
+    expect(href).toContain('month=2026-08');
+    expect(href).not.toMatch(/page|size/i);
+  });
+
+  test('no pager when there are no rows', async () => {
+    m.listTransactions.mockResolvedValue({ rows: [], total: 0 });
+    renderPage();
+    expect(await screen.findByText('No transactions match these filters.')).toBeInTheDocument();
+    expect(screen.queryByText(/^Showing/)).toBeNull();
   });
 });

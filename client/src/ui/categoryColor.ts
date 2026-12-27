@@ -1,6 +1,4 @@
-import { CATEGORY_PALETTE } from './theme';
-
-export const NEUTRAL = '#9ca3af';
+import { CATEGORY_PALETTE, NEUTRAL } from './theme';
 
 /** Stable color per category id, so a category looks the same on every page. */
 export function categoryColor(categoryId: number | null): string {

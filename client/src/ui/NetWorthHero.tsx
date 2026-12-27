@@ -4,7 +4,7 @@ import { HeroCard, type HeroChange } from './HeroCard';
 import { Money } from './Money';
 import { Sparkline } from './Sparkline';
 
-const SOFT_WHITE = { color: 'rgba(255,255,255,.8)' };
+const SOFT_WHITE = { color: 'var(--mm-on-hero-soft)' };
 const monthName = (m: string) => new Date(`${m}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'long' });
 
 function netWorthChange(series: NetWorthPoint[]): HeroChange | null {
@@ -19,16 +19,17 @@ function netWorthChange(series: NetWorthPoint[]): HeroChange | null {
 interface Props {
   /** At least one month. */
   series: NetWorthPoint[];
-  onClick?: () => void;
+  /** Makes the whole card a link. */
+  to?: string;
   /** The small white trend line; off where a full chart sits right below. */
   trend?: boolean;
 }
 
 /** The net worth card, the same on Home and on the Net worth page. */
-export function NetWorthHero({ series, onClick, trend = false }: Props) {
+export function NetWorthHero({ series, to, trend = false }: Props) {
   const last = series[series.length - 1];
   return (
-    <HeroCard label="Net worth" cents={last.totalCents} change={netWorthChange(series)} onClick={onClick}>
+    <HeroCard label="Net worth" cents={last.totalCents} change={netWorthChange(series)} to={to}>
       {trend && (series.length < 2
         ? <Text size="xs" mt="sm" style={SOFT_WHITE}>The trend appears once there's a second month.</Text>
         : <Box mt="xs"><Sparkline values={series.map((p) => p.totalCents)} /></Box>)}

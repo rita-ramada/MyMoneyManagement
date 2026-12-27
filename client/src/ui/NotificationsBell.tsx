@@ -19,13 +19,14 @@ export function NotificationsBell() {
 
   return (
     <Popover opened={opened} onChange={setOpened} position="bottom-end" width={300} shadow="lg" radius="lg">
-      <Popover.Target>
-        <Indicator color="red" label={n} size={16} disabled={n === 0} offset={4}>
+      {/* The button itself is the target, so aria-expanded and aria-haspopup land on it. */}
+      <Indicator color="red" label={n} size={16} disabled={n === 0} offset={4}>
+        <Popover.Target>
           <ActionIcon variant="default" size="lg" aria-label="Notifications" onClick={() => setOpened((o) => !o)}>
             <IconBell size={18} stroke={1.8} />
           </ActionIcon>
-        </Indicator>
-      </Popover.Target>
+        </Popover.Target>
+      </Indicator>
       <Popover.Dropdown p="xs">
         <Group justify="space-between" px="xs" py={4}>
           <Text fw={700} size="sm">Notifications</Text>

@@ -1,7 +1,7 @@
 import { Anchor, Box, Button, Card, Group, Skeleton, Stack, Text } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { currentMonthIso } from '../format';
 import { categoryColor } from '../ui/categoryColor';
@@ -20,7 +20,6 @@ const monthLabel = (m: string) => monthDate(m).toLocaleDateString('en-GB', { mon
 const dayLabel = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
 function NetWorthCard() {
-  const navigate = useNavigate();
   const q = useQuery({ queryKey: ['netWorth'], queryFn: () => api.netWorth() });
   if (q.isLoading) return <Skeleton height={220} radius="lg" />;
   if (q.error) return <ErrorText error={q.error} />;
@@ -28,7 +27,7 @@ function NetWorthCard() {
   if (series.length === 0) {
     return <Card><EmptyState message="Add an account with an opening balance in Settings to start." /></Card>;
   }
-  return <NetWorthHero series={series} trend onClick={() => navigate('/net-worth')} />;
+  return <NetWorthHero series={series} trend to="/net-worth" />;
 }
 
 function Figure({ label, cents }: { label: string; cents: number }) {
@@ -67,6 +66,11 @@ function ThisMonthCard() {
           <Anchor component={Link} to="/spending" size="xs">See all →</Anchor>
         </Group>
       </Group>
+      {month !== current && (
+        <Anchor component="button" type="button" size="xs" mb="xs" onClick={() => setMonth(current)}>
+          {`← Back to ${monthLabel(current)}`}
+        </Anchor>
+      )}
       <ErrorText error={report.error} />
       {report.isLoading && <Skeleton height={140} />}
       {r && isEmpty && (

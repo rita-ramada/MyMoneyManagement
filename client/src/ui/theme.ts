@@ -4,6 +4,8 @@ import {
 
 /** Category colors, assigned by category id (see categoryColor). */
 export const CATEGORY_PALETTE = ['#7c5cff', '#22d3ee', '#f472b6', '#fbbf24', '#34d399', '#fb7185', '#60a5fa', '#a78bfa'] as const;
+/** Rows without a category. */
+export const NEUTRAL = '#9ca3af';
 
 const violet: MantineColorsTuple = [
   '#f3f0ff', '#e5dbff', '#d0bfff', '#b197fc', '#9775fa', '#8a66ff', '#6d4cff', '#5b3ce0', '#4c30c2', '#3d26a3',
@@ -32,6 +34,7 @@ export const theme = createTheme({
 
 const light = {
   '--mm-body': '#f5f6fb',
+  '--mm-hover': '#f5f6fb',
   '--mm-card': '#ffffff',
   '--mm-border': '#e7e9f3',
   '--mm-text': '#151a2d',
@@ -48,6 +51,7 @@ const light = {
 
 const dark: typeof light = {
   '--mm-body': '#0b0d14',
+  '--mm-hover': '#1b1f33',
   '--mm-card': '#12162a',
   '--mm-border': '#1f2440',
   '--mm-text': '#e6e8f0',
@@ -62,16 +66,26 @@ const dark: typeof light = {
   '--mm-accent-text': '#a99bff',
 };
 
+/** The same in both color schemes. */
+const shared: Record<string, string> = {
+  ...Object.fromEntries(CATEGORY_PALETTE.map((color, i) => [`--series-${i + 1}`, color])),
+  '--mm-logo': `linear-gradient(135deg, ${CATEGORY_PALETTE[0]}, ${CATEGORY_PALETTE[1]})`,
+  '--mm-on-hero': '#ffffff',
+  '--mm-on-hero-soft': 'rgba(255,255,255,.8)',
+  '--mm-hero-badge': 'rgba(255,255,255,.2)',
+};
+
 const mantineSurface = (v: typeof light) => ({
   '--mantine-color-body': v['--mm-body'],
   '--mantine-color-text': v['--mm-text'],
   '--mantine-color-dimmed': v['--mm-muted'],
   '--mantine-color-default': v['--mm-card'],
+  '--mantine-color-default-hover': v['--mm-hover'],
   '--mantine-color-default-border': v['--mm-border'],
 });
 
 export const cssVariablesResolver: CSSVariablesResolver = () => ({
-  variables: {},
+  variables: shared,
   light: { ...light, ...mantineSurface(light) },
   dark: { ...dark, ...mantineSurface(dark) },
 });

@@ -89,4 +89,42 @@ describe('Investments', () => {
     await user.click(within(item).getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(m.deleteValuation).toHaveBeenCalledWith(9));
   });
+
+  test('the gain is signed and colored', async () => {
+    m.investmentsReport.mockResolvedValue({
+      holdings: [row, { ...row, holding: { ...etf, id: 2, name: 'Losing' }, gainCents: -3600, gainPct: -0.0327 }],
+    });
+    renderPage();
+    const [up, down] = await screen.findAllByRole('article');
+    expect(within(up).getByText(/\+36,00/)).toHaveStyle({ color: 'var(--mm-pos)' });
+    expect(within(down).getByText(/^-36,00/)).toHaveStyle({ color: 'var(--mm-neg)' });
+  });
+
+  test('a holding with one month of history shows bars instead of a lone dot', async () => {
+    m.investmentsReport.mockResolvedValue({ holdings: [{ ...row, series: [row.series[1]] }] });
+    renderPage();
+    const bars = await screen.findByTestId('single-month');
+    expect(bars).toHaveTextContent('November 2026');
+    expect(bars).toHaveTextContent(/Put in.*1\D?100,00/);
+    expect(bars).toHaveTextContent(/Value.*1\D?136,00/);
+  });
+
+  test('the split lists each part with its amount and share', async () => {
+    m.investmentsReport.mockResolvedValue({
+      holdings: [row, { ...row, holding: { ...etf, id: 2, name: 'Aforro', type: 'savings_certificate' }, latest: { ...row.latest!, valueCents: 340800 } }],
+    });
+    renderPage();
+    const list = await screen.findByRole('list', { name: 'Split by holding' });
+    const items = within(list).getAllByRole('listitem');
+    expect(items[0]).toHaveTextContent(/Aforro.*3\D?408,00.*75\s?%/);
+    expect(items[1]).toHaveTextContent(/Trading 212 ETFs.*1\D?136,00.*25\s?%/);
+  });
+
+  test('without holdings the empty page offers to add one', async () => {
+    m.investmentsReport.mockResolvedValue({ holdings: [] });
+    renderPage();
+    const empty = await screen.findByTestId('no-holdings');
+    await userEvent.setup().click(within(empty).getByRole('button', { name: 'Add your first holding' }));
+    expect(screen.getByRole('dialog', { name: /Add holding/ })).toBeInTheDocument();
+  });
 });

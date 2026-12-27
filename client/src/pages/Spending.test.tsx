@@ -1,10 +1,12 @@
 import type { SpendingSummary } from '@mmm/shared/src/types';
-import { screen } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { renderWithProviders } from '../test-utils';
 import { api } from '../api';
 import { formatEuros } from '../format';
-import Spending from './Spending';
+import { categoryColor } from '../ui/categoryColor';
+import Spending, { sinceFirstData } from './Spending';
 
 vi.mock('../api', async (orig) => {
   const real = await orig<typeof import('../api')>();
@@ -66,5 +68,63 @@ describe('Spending dashboard', () => {
     renderPage();
     await screen.findByTestId('tile-expenses');
     expect(screen.queryByRole('link', { name: /uncategorized/ })).not.toBeInTheDocument();
+  });
+
+  test('a negative net is shown in red, a positive one in green', async () => {
+    m.spendingReport.mockResolvedValue(report({ totalIncomeCents: 1000, totalExpenseCents: 15228 }));
+    const { unmount } = renderPage();
+    const net = await screen.findByTestId('tile-net');
+    expect(within(net).getByText(/142,28/)).toHaveStyle({ color: 'var(--mm-neg)' });
+    unmount();
+
+    m.spendingReport.mockResolvedValue(report());
+    renderPage();
+    expect(within(await screen.findByTestId('tile-net')).getByText(/1\D?630,00/)).toHaveStyle({ color: 'var(--mm-pos)' });
+  });
+
+  test('category bars use the category color', async () => {
+    m.spendingReport.mockResolvedValue(report());
+    renderPage();
+    expect(await screen.findByTestId('bar-Travel')).toHaveStyle({ background: categoryColor(2) });
+  });
+
+  test('with nothing to compare against, no category is tagged "new"', async () => {
+    m.spendingReport.mockResolvedValue(report({ byCategory: [{ categoryId: 1, name: 'Groceries', cents: 32000, prevCents: 0 }] }));
+    renderPage();
+    await screen.findByTestId('bar-Groceries');
+    expect(screen.queryByTestId('delta-Groceries')).not.toBeInTheDocument();
+    expect(screen.getByText(/No spending in October 2026 to compare with/)).toBeInTheDocument();
+  });
+
+  test('the month is shown in English and picking another one reloads the report', async () => {
+    m.spendingReport.mockResolvedValue(report());
+    renderPage();
+    const user = userEvent.setup();
+    const picker = screen.getByLabelText('Month');
+    await waitFor(() => expect(picker).toHaveTextContent('November 2026'));
+    await user.click(picker);
+    await user.click(await screen.findByRole('button', { name: 'Aug' }));
+    await waitFor(() => expect(m.spendingReport).toHaveBeenLastCalledWith('2026-08', undefined));
+  });
+
+  test('one month with data becomes bars; two or more a chart', async () => {
+    const empty = { month: '2026-10', incomeCents: 0, expenseCents: 0, netCents: 0 };
+    const nov = report().last12[0];
+    m.spendingReport.mockResolvedValue(report({ last12: [empty, nov] }));
+    const { unmount } = renderPage();
+    expect(await screen.findByTestId('single-month')).toHaveTextContent('November 2026');
+    unmount();
+
+    m.spendingReport.mockResolvedValue(report({ last12: [{ ...empty, expenseCents: 500, netCents: -500 }, nov] }));
+    renderPage();
+    await screen.findByTestId('tile-expenses');
+    expect(screen.queryByTestId('single-month')).not.toBeInTheDocument();
+    expect(document.querySelector('.recharts-responsive-container')).toBeInTheDocument();
+  });
+
+  test('the history starts at the first month with data and keeps later gaps', () => {
+    const p = (month: string, expenseCents: number) => ({ month, incomeCents: 0, expenseCents, netCents: -expenseCents });
+    expect(sinceFirstData([p('2026-08', 0), p('2026-09', 5), p('2026-10', 0), p('2026-11', 7)]).map((x) => x.month))
+      .toEqual(['2026-09', '2026-10', '2026-11']);
   });
 });

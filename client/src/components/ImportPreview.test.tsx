@@ -37,8 +37,9 @@ const preview: Preview = {
 const rowEl = (text: string) => screen.getByText(text).closest('tr')!;
 
 describe('ImportPreview', () => {
-  test('a duplicate shows its stored category, is disabled and labelled, and is not counted', () => {
+  test('a duplicate shows its stored category, is disabled and labelled, and is not counted', async () => {
     renderWithProviders(<ImportPreview preview={preview} categories={cats} onCommit={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Show the other 2 rows' }));
     const tr = rowEl('UBER TRIP');
     const select = within(tr).getByRole('combobox', { name: /category/i });
     expect(select).toHaveValue('2');
@@ -81,5 +82,40 @@ describe('ImportPreview', () => {
     expect(sent.find((r) => r.key === 'L4')).toMatchObject({ categoryId: 1, categorySource: 'rule', action: 'save' });
     expect(sent.find((r) => r.key === 'L6')).toMatchObject({ action: 'skip' });
     expect(sent.find((r) => r.key === 'L7')).toMatchObject({ action: 'skip' });
+  });
+
+  test('uncategorized rows come first, then possible matches; the rest is behind a button', async () => {
+    renderWithProviders(<ImportPreview preview={preview} categories={cats} onCommit={vi.fn()} />);
+    expect(within(screen.getByRole('region', { name: 'Needs a category' })).getByText('NETFLIX.COM')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Possible matches' })).getByText('CAFE CENTRAL')).toBeInTheDocument();
+    expect(screen.queryByText('CONTINENTE LISBOA')).toBeNull();
+    const toggle = screen.getByRole('button', { name: 'Show the other 2 rows' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(toggle);
+    expect(screen.getByText('CONTINENTE LISBOA')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hide the other 2 rows' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('a row categorized while reviewing stays in place and the count goes down', async () => {
+    renderWithProviders(<ImportPreview preview={preview} categories={cats} onCommit={vi.fn()} />);
+    const group = screen.getByRole('region', { name: 'Needs a category' });
+    expect(within(group).getByRole('heading')).toHaveTextContent('Needs a category (1)');
+    await userEvent.selectOptions(within(group).getByRole('combobox'), '2');
+    expect(within(group).getByText('NETFLIX.COM')).toBeInTheDocument();
+    expect(within(group).getByRole('heading')).toHaveTextContent('Needs a category (0)');
+  });
+
+  test('says when everything is categorized, or when nothing is new', () => {
+    const only = (...keys: string[]) => ({ ...preview, rows: preview.rows.filter((r) => keys.includes(r.key)) });
+    const { unmount } = renderWithProviders(<ImportPreview preview={only('L4', 'L6')} categories={cats} onCommit={vi.fn()} />);
+    expect(screen.getByText('Everything is categorized.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Show the other 2 rows' })).toBeInTheDocument();
+    unmount();
+    const second = renderWithProviders(<ImportPreview preview={only('L6')} categories={cats} onCommit={vi.fn()} />);
+    expect(screen.getByText('No new transactions in this file.')).toBeInTheDocument();
+    second.unmount();
+    // A possible match without a category is not "everything".
+    renderWithProviders(<ImportPreview preview={only('L4', 'L7')} categories={cats} onCommit={vi.fn()} />);
+    expect(screen.queryByText('Everything is categorized.')).toBeNull();
   });
 });

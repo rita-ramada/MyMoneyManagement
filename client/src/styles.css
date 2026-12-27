@@ -71,6 +71,8 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 @media (max-width: 900px) { .home-grid { grid-template-columns: 1fr; } }
 
 /* Import */
+.preview-group { background: none; border: 0; border-radius: 0; padding: 0; margin: 0 0 20px; }
+.preview-group h3 { margin-top: 0; }
 .mapper .row, .mapper .table-wrap { margin-bottom: 14px; }
 .mapper p { margin: 0 0 14px; }
 .mapper p:last-child { margin-bottom: 0; }

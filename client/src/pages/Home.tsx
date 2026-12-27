@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api, type NetWorthPoint } from '../api';
 import { currentMonthIso } from '../format';
 import { categoryColor } from '../ui/categoryColor';
+import { CategoryDot } from '../ui/CategoryDot';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorText } from '../ui/ErrorText';
 import { HeroCard, type HeroChange } from '../ui/HeroCard';
@@ -124,7 +125,7 @@ function ThisMonthCard() {
             {spent.slice(0, TOP_CATEGORIES).map((c) => (
               <Group key={c.categoryId ?? 'none'} justify="space-between" py={6} className="home-row">
                 <Group gap={8}>
-                  <span className="dot" style={{ background: categoryColor(c.categoryId) }} />
+                  <CategoryDot categoryId={c.categoryId} />
                   <Text size="sm">{c.name}</Text>
                 </Group>
                 <Money cents={c.cents} size="sm" />

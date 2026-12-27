@@ -1,4 +1,5 @@
 import type { Holding, HoldingPoint } from '@mmm/shared/src/types';
+import { Button, Card, Group, Select, Skeleton, Stack, Text } from '@mantine/core';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import {
@@ -6,9 +7,14 @@ import {
 } from 'recharts';
 import { api, exportUrls, type HoldingInput, type HoldingReportRow } from '../api';
 import { formatEuros, parseEurosToCents, todayIso } from '../format';
-import { ErrorText, useInvalidate } from './Settings';
+import { CardTitle } from '../ui/CardTitle';
+import { euroTick, legendText, shortMonth, SingleMonthBars, tooltipItem, tooltipStyle } from '../ui/charts';
+import { EmptyState } from '../ui/EmptyState';
+import { ErrorText } from '../ui/ErrorText';
+import { Money } from '../ui/Money';
 import { PageHeader } from '../ui/PageHeader';
-import { Button } from '@mantine/core';
+import { CATEGORY_PALETTE } from '../ui/theme';
+import { useInvalidate } from './Settings';
 
 const TYPES: { value: Holding['type']; label: string }[] = [
   { value: 'savings_certificate', label: 'Savings certificate' },
@@ -18,11 +24,8 @@ const TYPES: { value: Holding['type']; label: string }[] = [
   { value: 'savings', label: 'Savings' },
 ];
 const typeLabel = (t: Holding['type']) => TYPES.find((x) => x.value === t)?.label ?? t;
-const SERIES = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)', 'var(--series-4)', 'var(--series-5)', 'var(--series-6)', 'var(--series-7)', 'var(--series-8)'];
 const pct = new Intl.NumberFormat('pt-PT', { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const shortMonth = (m: string) => new Date(`${m}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' });
-const euroTick = (cents: number) => `${Math.round(cents / 100)} €`;
-const tooltipStyle = { background: 'var(--mm-card)', border: '1px solid var(--mm-border)', color: 'var(--mm-text)' };
+const share = new Intl.NumberFormat('pt-PT', { style: 'percent', maximumFractionDigits: 0 });
 
 /** "2,5" → 0.025; null when not a number. */
 export function parsePercent(input: string): number | null {
@@ -203,58 +206,112 @@ function ValueChart({ rows }: { rows: HoldingReportRow[] }) {
   const [selected, setSelected] = useState(rows[0]?.holding.id);
   const row = rows.find((r) => r.holding.id === selected) ?? rows[0];
   if (!row) return null;
-  const data = chartPoints(row.series);
+  const { series } = row;
   return (
-    <section>
-      <div className="row" style={{ justifyContent: 'space-between' }}>
-        <h2>Value vs money put in</h2>
-        <select aria-label="Holding for chart" value={row.holding.id} onChange={(e) => setSelected(Number(e.target.value))}>
-          {rows.map((r) => <option key={r.holding.id} value={r.holding.id}>{r.holding.name}</option>)}
-        </select>
-      </div>
-      <ResponsiveContainer width="100%" height={280} initialDimension={{ width: 320, height: 280 }}>
-        <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-          <CartesianGrid vertical={false} stroke="var(--mm-border)" />
-          <XAxis dataKey="month" tickFormatter={shortMonth} stroke="var(--mm-muted)" tickLine={false} />
-          <YAxis tickFormatter={euroTick} stroke="var(--mm-muted)" tickLine={false} axisLine={false} width={70} />
-          <Tooltip
-            formatter={(v: number, name: string) => [formatEuros(v), name]}
-            labelFormatter={(m: string) => shortMonth(m)}
-            contentStyle={tooltipStyle}
-          />
-          <Legend />
-          <Line dataKey="contributed" name="Put in" stroke="var(--series-2)" strokeWidth={2} dot={false} type="stepAfter" />
-          <Line
-            dataKey="value" name="Value (dashed = estimated)" stroke="var(--series-1)" strokeWidth={2} strokeDasharray="5 4"
-            dot={(props: { cx?: number; cy?: number; payload?: { confirmed: boolean }; index?: number }) =>
-              props.payload?.confirmed
-                ? <circle key={props.index} cx={props.cx} cy={props.cy} r={4} fill="var(--series-1)" stroke="var(--mm-card)" strokeWidth={2} />
-                : <g key={props.index} />}
-          />
-          <Line dataKey="confirmedValue" stroke="var(--series-1)" strokeWidth={2} dot={false} legendType="none" connectNulls={false} name="Confirmed" />
-        </LineChart>
-      </ResponsiveContainer>
-    </section>
+    <Card>
+      <Group justify="space-between" mb="sm">
+        <CardTitle flush>Value vs money put in</CardTitle>
+        <Select
+          aria-label="Holding for chart"
+          w={220}
+          allowDeselect={false}
+          data={rows.map((r) => ({ value: String(r.holding.id), label: r.holding.name }))}
+          value={String(row.holding.id)}
+          onChange={(v) => { if (v) setSelected(Number(v)); }}
+        />
+      </Group>
+      {series.length === 0 && <EmptyState message={`Nothing to show until ${row.holding.startDate}, when this holding starts.`} />}
+      {series.length === 1 && (
+        <SingleMonthBars
+          month={series[0].month}
+          bars={[
+            { label: 'Put in', cents: series[0].contributedCents, color: 'var(--series-2)' },
+            { label: series[0].confirmed ? 'Value' : 'Value (est.)', cents: series[0].valueCents, color: 'var(--series-1)' },
+          ]}
+        />
+      )}
+      {series.length > 1 && (
+        <ResponsiveContainer width="100%" height={280} initialDimension={{ width: 320, height: 280 }}>
+          <LineChart data={chartPoints(series)} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+            <CartesianGrid vertical={false} stroke="var(--mm-border)" />
+            <XAxis dataKey="month" tickFormatter={shortMonth} stroke="var(--mm-muted)" tickLine={false} />
+            <YAxis tickFormatter={euroTick} stroke="var(--mm-muted)" tickLine={false} axisLine={false} width={70} />
+            <Tooltip
+              formatter={(v: number, name: string) => [formatEuros(v), name]}
+              labelFormatter={(m: string) => shortMonth(m)}
+              contentStyle={tooltipStyle} itemStyle={tooltipItem} isAnimationActive={false}
+            />
+            <Legend formatter={legendText} />
+            <Line isAnimationActive={false} dataKey="contributed" name="Put in" stroke="var(--series-2)" strokeWidth={2} dot={false} type="stepAfter" />
+            <Line isAnimationActive={false}
+              dataKey="value" name="Value (dashed = estimated)" stroke="var(--series-1)" strokeWidth={2} strokeDasharray="5 4"
+              dot={(props: { cx?: number; cy?: number; payload?: { confirmed: boolean }; index?: number }) =>
+                props.payload?.confirmed
+                  ? <circle key={props.index} cx={props.cx} cy={props.cy} r={4} fill="var(--series-1)" stroke="var(--mm-card)" strokeWidth={2} />
+                  : <g key={props.index} />}
+            />
+            <Line isAnimationActive={false} dataKey="confirmedValue" stroke="var(--series-1)" strokeWidth={2} dot={false} legendType="none" connectNulls={false} name="Confirmed" />
+          </LineChart>
+        </ResponsiveContainer>
+      )}
+    </Card>
   );
 }
 
-function Donut({ title, data }: { title: string; data: { name: string; value: number }[] }) {
-  const total = data.reduce((s, d) => s + d.value, 0);
+function SplitCard({ title, data }: { title: string; data: { name: string; value: number }[] }) {
+  const parts = data
+    .filter((d) => d.value > 0)
+    .sort((a, b) => b.value - a.value)
+    .map((d, i) => ({ ...d, color: CATEGORY_PALETTE[i % CATEGORY_PALETTE.length] }));
+  const total = parts.reduce((s, d) => s + d.value, 0);
   return (
-    <section>
-      <h2>{title}</h2>
-      {total === 0 ? <p className="muted">Nothing to show yet.</p> : (
-        <ResponsiveContainer width="100%" height={240} initialDimension={{ width: 320, height: 240 }}>
-          <PieChart>
-            <Pie data={data} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="85%" paddingAngle={1} stroke="var(--mm-card)" strokeWidth={2}>
-              {data.map((d, i) => <Cell key={d.name} fill={SERIES[i % SERIES.length]} />)}
-            </Pie>
-            <Tooltip formatter={(v: number, n: string) => [`${formatEuros(v)} (${pct.format(v / total)})`, n]} contentStyle={tooltipStyle} />
-            <Legend />
-          </PieChart>
-        </ResponsiveContainer>
+    <Card>
+      <CardTitle>{title}</CardTitle>
+      {total === 0 ? <EmptyState message="Nothing to show yet." /> : (
+        <div className="split">
+          <ResponsiveContainer width="100%" height={180} initialDimension={{ width: 180, height: 180 }}>
+            <PieChart>
+              <Pie isAnimationActive={false} data={parts} dataKey="value" nameKey="name" innerRadius="62%" outerRadius="95%" stroke="var(--mm-card)" strokeWidth={2}>
+                {parts.map((d, i) => <Cell key={i} fill={d.color} />)}
+              </Pie>
+              <Tooltip formatter={(v: number, n: string) => [formatEuros(v), n]} contentStyle={tooltipStyle} itemStyle={tooltipItem} isAnimationActive={false} />
+            </PieChart>
+          </ResponsiveContainer>
+          <ul className="split-legend" aria-label={title}>
+            {parts.map((d, i) => (
+              <li key={i}>
+                <span className="dot" aria-hidden="true" style={{ background: d.color }} />
+                <Text span size="sm" truncate>{d.name}</Text>
+                <Money cents={d.value} size="sm" fw={600} />
+                <Text span size="sm" c="dimmed" className="num" ta="right">{share.format(d.value / total)}</Text>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
-    </section>
+    </Card>
+  );
+}
+
+function HoldingCard({ row: r, onUpdate, onManage }: { row: HoldingReportRow; onUpdate: () => void; onManage: () => void }) {
+  return (
+    <Card component="article">
+      <Group justify="space-between" wrap="nowrap" align="start" gap="xs">
+        <Text fw={700}>{r.holding.name}</Text>
+        <span style={{ flex: 'none' }}><ConfirmedLabel row={r} /></span>
+      </Group>
+      <Text size="xs" c="dimmed">{typeLabel(r.holding.type)}</Text>
+      <Text mt="xs" lh={1.2}><Money cents={r.latest?.valueCents ?? 0} fw={700} size="1.6rem" /></Text>
+      <Group gap={6} mt={4}>
+        <Money cents={r.gainCents} colorBySign fw={600} size="sm" />
+        <Text span size="sm" c="dimmed" className="num">({pct.format(r.gainPct)})</Text>
+      </Group>
+      <Text size="sm" c="dimmed">Put in <Money cents={r.latest?.contributedCents ?? 0} size="sm" /></Text>
+      <Group gap="xs" mt="md">
+        <Button variant="default" size="xs" onClick={onUpdate}>Update value</Button>
+        <Button variant="subtle" size="xs" onClick={onManage}>Manage</Button>
+      </Group>
+    </Card>
   );
 }
 
@@ -283,37 +340,29 @@ export default function Investments() {
         )}
       />
       <ErrorText error={report.error} />
-      {report.data && rows.length === 0 && <p className="muted">No holdings yet. Add your savings certificates and ETF portfolio to start.</p>}
-
-      <div className="cards">
-        {rows.map((r) => (
-          <article className="tile" key={r.holding.id}>
-            <div className="row" style={{ justifyContent: 'space-between' }}>
-              <strong>{r.holding.name}</strong>
-              <ConfirmedLabel row={r} />
-            </div>
-            <div className="label">{typeLabel(r.holding.type)}</div>
-            <div className="value">{formatEuros(r.latest?.valueCents ?? 0)}</div>
-            <div className="muted">Put in {formatEuros(r.latest?.contributedCents ?? 0)}</div>
-            <div className={r.gainCents >= 0 ? 'positive' : 'negative'}>
-              {r.gainCents >= 0 ? '+' : ''}{formatEuros(r.gainCents)} ({pct.format(r.gainPct)})
-            </div>
-            <div className="row" style={{ marginTop: 8 }}>
-              <button type="button" onClick={() => setUpdating(r.holding)}>Update value</button>
-              <button type="button" onClick={() => setManaging(r.holding)}>Manage</button>
-            </div>
-          </article>
-        ))}
-      </div>
+      {report.isLoading && <Skeleton height={200} radius="lg" />}
+      {report.data && rows.length === 0 && (
+        <Card data-testid="no-holdings">
+          <EmptyState
+            message="No holdings yet. Add your savings certificates and ETF portfolio to start."
+            action={<Button variant="default" size="xs" onClick={() => setManaging('new')}>Add your first holding</Button>}
+          />
+        </Card>
+      )}
 
       {rows.length > 0 && (
-        <>
+        <Stack gap="md">
+          <div className="cards">
+            {rows.map((r) => (
+              <HoldingCard key={r.holding.id} row={r} onUpdate={() => setUpdating(r.holding)} onManage={() => setManaging(r.holding)} />
+            ))}
+          </div>
           <ValueChart rows={rows} />
           <div className="grid2">
-            <Donut title="Split by holding" data={byHolding} />
-            <Donut title="Split by type" data={byType} />
+            <SplitCard title="Split by holding" data={byHolding} />
+            <SplitCard title="Split by type" data={byType} />
           </div>
-        </>
+        </Stack>
       )}
 
       {updating && (

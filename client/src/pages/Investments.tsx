@@ -14,7 +14,7 @@ import { ErrorText } from '../ui/ErrorText';
 import { Money } from '../ui/Money';
 import { PageHeader } from '../ui/PageHeader';
 import { CATEGORY_PALETTE } from '../ui/theme';
-import { useInvalidate } from './Settings';
+import { useInvalidate } from '../useInvalidate';
 
 const TYPES: { value: Holding['type']; label: string }[] = [
   { value: 'savings_certificate', label: 'Savings certificate' },

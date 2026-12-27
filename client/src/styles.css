@@ -90,6 +90,14 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 /* On phones only the current step shows its label (screen readers get all), so the steps stay on one line. */
 @media (max-width: 48em) { .import-steps button:not([data-progress]) > :last-child { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 
+/* Settings */
+.settings-grid { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 48em) { .settings-grid { grid-template-columns: minmax(0, 1fr); } }
+.settings-row { display: flex; align-items: center; gap: 12px; min-height: 40px; }
+.settings-row > :first-child { flex: 1; min-width: 0; }
+.add-form { background: var(--mm-body); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+.rules-list { max-height: 60vh; overflow-y: auto; }
+
 /* App shell: icon rail (72px) and phone tab bar */
 .rail { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 0; background: var(--mm-card); border-color: var(--mm-border); }
 .rail-logo { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, #7c5cff, #22d3ee); margin-bottom: 12px; flex: none; }

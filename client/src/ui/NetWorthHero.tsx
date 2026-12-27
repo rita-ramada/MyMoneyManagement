@@ -1,0 +1,47 @@
+import { Box, Group, Text } from '@mantine/core';
+import type { NetWorthPoint } from '../api';
+import { HeroCard, type HeroChange } from './HeroCard';
+import { Money } from './Money';
+import { Sparkline } from './Sparkline';
+
+const SOFT_WHITE = { color: 'rgba(255,255,255,.8)' };
+const monthName = (m: string) => new Date(`${m}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'long' });
+
+function netWorthChange(series: NetWorthPoint[]): HeroChange | null {
+  if (series.length < 2) return null;
+  const prev = series[series.length - 2];
+  const last = series[series.length - 1];
+  const cents = last.totalCents - prev.totalCents;
+  const pct = prev.totalCents === 0 ? null : (cents / Math.abs(prev.totalCents)) * 100;
+  return { cents, pct, vsLabel: monthName(prev.month) };
+}
+
+interface Props {
+  /** At least one month. */
+  series: NetWorthPoint[];
+  onClick?: () => void;
+  /** The small white trend line; off where a full chart sits right below. */
+  trend?: boolean;
+}
+
+/** The net worth card, the same on Home and on the Net worth page. */
+export function NetWorthHero({ series, onClick, trend = false }: Props) {
+  const last = series[series.length - 1];
+  return (
+    <HeroCard label="Net worth" cents={last.totalCents} change={netWorthChange(series)} onClick={onClick}>
+      {trend && (series.length < 2
+        ? <Text size="xs" mt="sm" style={SOFT_WHITE}>The trend appears once there's a second month.</Text>
+        : <Box mt="xs"><Sparkline values={series.map((p) => p.totalCents)} /></Box>)}
+      <Group gap="xl" mt="sm">
+        <Box>
+          <Text size="xs" style={SOFT_WHITE}>Bank accounts</Text>
+          <Money cents={last.bankCents} fw={700} />
+        </Box>
+        <Box>
+          <Text size="xs" style={SOFT_WHITE}>Investments</Text>
+          <Money cents={last.investmentsCents} fw={700} />
+        </Box>
+      </Group>
+    </HeroCard>
+  );
+}

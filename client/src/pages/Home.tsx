@@ -2,33 +2,22 @@ import { Anchor, Box, Button, Card, Group, Skeleton, Stack, Text } from '@mantin
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api, type NetWorthPoint } from '../api';
+import { api } from '../api';
 import { currentMonthIso } from '../format';
 import { categoryColor } from '../ui/categoryColor';
 import { CategoryDot } from '../ui/CategoryDot';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorText } from '../ui/ErrorText';
-import { HeroCard, type HeroChange } from '../ui/HeroCard';
 import { Money } from '../ui/Money';
+import { NetWorthHero } from '../ui/NetWorthHero';
 import { PageHeader } from '../ui/PageHeader';
-import { Sparkline } from '../ui/Sparkline';
 
 const RECENT_ROWS = 6;
 const TOP_CATEGORIES = 4;
 
 const monthDate = (m: string) => new Date(`${m}-01T00:00:00`);
 const monthLabel = (m: string) => monthDate(m).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-const monthName = (m: string) => monthDate(m).toLocaleDateString('en-GB', { month: 'long' });
 const dayLabel = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-
-function netWorthChange(series: NetWorthPoint[]): HeroChange | null {
-  if (series.length < 2) return null;
-  const prev = series[series.length - 2];
-  const last = series[series.length - 1];
-  const cents = last.totalCents - prev.totalCents;
-  const pct = prev.totalCents === 0 ? null : (cents / Math.abs(prev.totalCents)) * 100;
-  return { cents, pct, vsLabel: monthName(prev.month) };
-}
 
 function NetWorthCard() {
   const navigate = useNavigate();
@@ -36,27 +25,10 @@ function NetWorthCard() {
   if (q.isLoading) return <Skeleton height={220} radius="lg" />;
   if (q.error) return <ErrorText error={q.error} />;
   const series = q.data ?? [];
-  const last = series.at(-1);
-  if (!last) {
+  if (series.length === 0) {
     return <Card><EmptyState message="Add an account with an opening balance in Settings to start." /></Card>;
   }
-  return (
-    <HeroCard label="Net worth" cents={last.totalCents} change={netWorthChange(series)} onClick={() => navigate('/net-worth')}>
-      {series.length < 2
-        ? <Text size="xs" mt="sm" style={{ color: 'rgba(255,255,255,.8)' }}>The trend appears once there's a second month.</Text>
-        : <Box mt="xs"><Sparkline values={series.map((p) => p.totalCents)} /></Box>}
-      <Group gap="xl" mt="sm">
-        <Box>
-          <Text size="xs" style={{ color: 'rgba(255,255,255,.8)' }}>Bank accounts</Text>
-          <Money cents={last.bankCents} fw={700} />
-        </Box>
-        <Box>
-          <Text size="xs" style={{ color: 'rgba(255,255,255,.8)' }}>Investments</Text>
-          <Money cents={last.investmentsCents} fw={700} />
-        </Box>
-      </Group>
-    </HeroCard>
-  );
+  return <NetWorthHero series={series} trend onClick={() => navigate('/net-worth')} />;
 }
 
 function Figure({ label, cents }: { label: string; cents: number }) {

@@ -13,7 +13,7 @@ import { CardTitle } from '../ui/CardTitle';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorText } from '../ui/ErrorText';
 import { PageHeader } from '../ui/PageHeader';
-import { useInvalidate } from './Settings';
+import { useInvalidate } from '../useInvalidate';
 
 export function bytesToBase64(buf: ArrayBuffer): string {
   const bytes = new Uint8Array(buf);

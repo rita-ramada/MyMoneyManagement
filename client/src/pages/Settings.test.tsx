@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { renderWithProviders } from '../test-utils';
@@ -12,8 +12,8 @@ vi.mock('../api', async (orig) => {
 });
 const m = api as unknown as Record<string, ReturnType<typeof vi.fn>>;
 
-function renderPage() {
-  return renderWithProviders(<Settings />);
+function renderPage(section?: string) {
+  return renderWithProviders(<Settings />, { route: section ? `/settings?section=${section}` : '/settings' });
 }
 
 beforeEach(() => {
@@ -30,7 +30,7 @@ beforeEach(() => {
 
 describe('Settings', () => {
   test('shows that no API key is configured', async () => {
-    renderPage();
+    renderPage('ai');
     expect(await screen.findByText(/No API key/)).toBeInTheDocument();
   });
 
@@ -61,5 +61,113 @@ describe('Settings', () => {
     await waitFor(() => expect(m.updateAccount).toHaveBeenCalledWith(7, {
       name: 'Main', bankProfileId: 3, openingBalanceCents: 120050, openingBalanceDate: '2026-01-01',
     }));
+  });
+
+  test('shows one section at a time and marks it in the list', async () => {
+    renderPage();
+    expect(await screen.findByRole('heading', { name: 'Accounts' })).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Settings sections' });
+    await userEvent.setup().click(within(nav).getByRole('link', { name: 'Backup' }));
+    expect(screen.getByRole('button', { name: 'Back up database' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Accounts' })).not.toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Backup' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('a category is renamed in place from its menu', async () => {
+    m.updateCategory.mockResolvedValue({});
+    renderPage('categories');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Actions for Groceries' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+    const input = screen.getByLabelText('New name for Groceries');
+    await user.clear(input);
+    await user.type(input, 'Food{Enter}');
+    await waitFor(() => expect(m.updateCategory).toHaveBeenCalledWith(1, { name: 'Food', kind: 'expense' }));
+    await waitFor(() => expect(screen.queryByLabelText('New name for Groceries')).not.toBeInTheDocument());
+  });
+
+  test('a refused rename stays open and shows why; Escape cancels', async () => {
+    m.updateCategory.mockRejectedValue(new Error('A category with that name already exists'));
+    renderPage('categories');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Actions for Groceries' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+    await user.type(screen.getByLabelText('New name for Groceries'), ' 2{Enter}');
+    expect(await screen.findByRole('alert')).toHaveTextContent('already exists');
+    await user.type(screen.getByLabelText('New name for Groceries'), '{Escape}');
+    expect(screen.queryByLabelText('New name for Groceries')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  test('a category kind is changed from its menu', async () => {
+    m.updateCategory.mockResolvedValue({});
+    renderPage('categories');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Actions for Groceries' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Change to transfer' }));
+    await waitFor(() => expect(m.updateCategory).toHaveBeenCalledWith(1, { name: 'Groceries', kind: 'transfer' }));
+  });
+
+  test('changing one kind keeps a rename in progress on another category', async () => {
+    m.listCategories.mockResolvedValue([{ id: 1, name: 'Groceries', kind: 'expense' }, { id: 2, name: 'Travel', kind: 'expense' }]);
+    m.updateCategory.mockResolvedValue({});
+    renderPage('categories');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Actions for Groceries' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+    await user.type(screen.getByLabelText('New name for Groceries'), ' 2');
+    await user.click(screen.getByRole('button', { name: 'Actions for Travel' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Change to transfer' }));
+    await waitFor(() => expect(m.listCategories).toHaveBeenCalledTimes(2));
+    expect(screen.getByLabelText('New name for Groceries')).toHaveValue('Groceries 2');
+  });
+
+  test('a bank format is deleted from its menu after confirming', async () => {
+    m.listBankProfiles.mockResolvedValue([{ id: 4, name: 'My bank' }]);
+    m.deleteBankProfile.mockResolvedValue(undefined);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderPage('formats');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Actions for My bank' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    expect(confirm).toHaveBeenCalled();
+    await waitFor(() => expect(m.deleteBankProfile).toHaveBeenCalledWith(4));
+    confirm.mockRestore();
+  });
+
+  test('rules are searched by merchant (ignoring accents) or category, and deleted one by one', async () => {
+    m.listCategories.mockResolvedValue([{ id: 1, name: 'Groceries', kind: 'expense' }, { id: 2, name: 'Eating Out', kind: 'expense' }]);
+    m.listRules.mockResolvedValue([
+      { id: 10, merchantKey: 'CONTINENTE LISBOA', categoryId: 1, createdAt: '' },
+      { id: 11, merchantKey: 'CAFE CENTRAL', categoryId: 2, createdAt: '' },
+    ]);
+    m.deleteRule.mockResolvedValue(undefined);
+    renderPage('rules');
+    const user = userEvent.setup();
+    const search = await screen.findByLabelText('Search rules');
+    await user.type(search, 'café');
+    expect(screen.getByText('CAFE CENTRAL')).toBeInTheDocument();
+    expect(screen.queryByText('CONTINENTE LISBOA')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('1 of 2');
+
+    await user.clear(search);
+    await user.type(search, 'grocer');
+    await user.click(screen.getByRole('button', { name: 'Delete rule for CONTINENTE LISBOA' }));
+    await waitFor(() => expect(m.deleteRule).toHaveBeenCalledWith(10));
+
+    await user.clear(search);
+    await user.type(search, 'zzz');
+    expect(screen.getByText('No rules match "zzz".')).toBeInTheDocument();
+  });
+
+  test('words kept from the AI can be added and removed', async () => {
+    m.updateSettings.mockResolvedValue({});
+    renderPage('ai');
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('New word'), 'mb way');
+    await user.click(screen.getByRole('button', { name: 'Add word' }));
+    await waitFor(() => expect(m.updateSettings).toHaveBeenCalledWith({ transferPatterns: ['TRF', 'MB WAY'] }));
+    await user.click(screen.getByRole('button', { name: 'Remove TRF' }));
+    await waitFor(() => expect(m.updateSettings).toHaveBeenLastCalledWith({ transferPatterns: [] }));
   });
 });

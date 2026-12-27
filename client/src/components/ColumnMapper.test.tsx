@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';
+import { renderWithProviders } from '../test-utils';
 import ColumnMapper, { defaultProfile } from './ColumnMapper';
 
 const cells = [
@@ -11,7 +12,7 @@ const cells = [
 describe('ColumnMapper', () => {
   test('debit/credit mode hides the amount column and needs both columns before saving', async () => {
     const onSave = vi.fn();
-    render(<ColumnMapper cells={cells} initial={{ ...defaultProfile(), name: 'My bank' }} onChange={vi.fn()} onSave={onSave} />);
+    renderWithProviders(<ColumnMapper cells={cells} initial={{ ...defaultProfile(), name: 'My bank' }} onChange={vi.fn()} onSave={onSave} />);
     const user = userEvent.setup();
     await user.selectOptions(screen.getByLabelText('Date column'), '0');
     await user.selectOptions(screen.getByLabelText('Description column'), '1');

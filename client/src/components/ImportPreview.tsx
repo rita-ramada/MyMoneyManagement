@@ -1,4 +1,5 @@
 import type { Category, CategorySource, CommitRow, ImportPreview as Preview, PreviewRow } from '@mmm/shared/src/types';
+import { Button } from '@mantine/core';
 import { useState } from 'react';
 import { formatEuros } from '../format';
 import CategorySelect from './CategorySelect';
@@ -95,20 +96,20 @@ export default function ImportPreview({ preview, categories, onCommit, saving }:
       </div>
 
       {preview.errors.length > 0 && (
-        <section>
+        <div>
           <h3>Rows not imported ({preview.errors.length})</h3>
           <ul className="list">
             {preview.errors.map((e) => (
               <li key={e.line}>Line {e.line}: <code>{e.raw}</code> <span className="muted">— {e.reason}</span></li>
             ))}
           </ul>
-        </section>
+        </div>
       )}
 
       <p>
-        <button type="button" className="primary" disabled={count === 0 || saving} onClick={commit}>
+        <Button variant="gradient" disabled={count === 0 || saving} onClick={commit}>
           {`Save ${count} transaction${count === 1 ? '' : 's'}`}
-        </button>
+        </Button>
       </p>
     </div>
   );

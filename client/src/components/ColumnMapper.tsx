@@ -1,6 +1,8 @@
 import type { BankProfile } from '@mmm/shared/src/types';
+import { Button, Card } from '@mantine/core';
 import { useState } from 'react';
 import type { ProfileInput } from '../api';
+import { CardTitle } from '../ui/CardTitle';
 
 export function defaultProfile(): ProfileInput {
   return {
@@ -51,8 +53,8 @@ export default function ColumnMapper({ cells, initial, onChange, onSave, saving 
   );
 
   return (
-    <section>
-      <h2>Map the columns</h2>
+    <Card className="mapper">
+      <CardTitle>Map the columns</CardTitle>
       <p className="muted">Tell the app which column holds what. This is saved for this bank, so you only do it once.</p>
       <div className="row">
         <label>Bank name<input aria-label="Bank name" value={p.name} onChange={(e) => update({ name: e.target.value })} /></label>
@@ -128,10 +130,10 @@ export default function ColumnMapper({ cells, initial, onChange, onSave, saving 
       </div>
 
       <p>
-        <button type="button" className="primary" disabled={!isProfileComplete(p) || saving} onClick={() => onSave(p)}>
+        <Button variant="gradient" disabled={!isProfileComplete(p) || saving} onClick={() => onSave(p)}>
           Save bank format
-        </button>
+        </Button>
       </p>
-    </section>
+    </Card>
   );
 }

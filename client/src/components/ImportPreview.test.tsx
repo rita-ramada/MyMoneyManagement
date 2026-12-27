@@ -1,7 +1,8 @@
 import type { Category, ImportPreview as Preview, PreviewRow, Transaction } from '@mmm/shared/src/types';
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';
+import { renderWithProviders } from '../test-utils';
 import ImportPreview from './ImportPreview';
 
 const cats: Category[] = [
@@ -37,7 +38,7 @@ const rowEl = (text: string) => screen.getByText(text).closest('tr')!;
 
 describe('ImportPreview', () => {
   test('a duplicate shows its stored category, is disabled and labelled, and is not counted', () => {
-    render(<ImportPreview preview={preview} categories={cats} onCommit={vi.fn()} />);
+    renderWithProviders(<ImportPreview preview={preview} categories={cats} onCommit={vi.fn()} />);
     const tr = rowEl('UBER TRIP');
     const select = within(tr).getByRole('combobox', { name: /category/i });
     expect(select).toHaveValue('2');
@@ -47,7 +48,7 @@ describe('ImportPreview', () => {
   });
 
   test('shows the errors list and the AI notice', () => {
-    render(<ImportPreview preview={preview} categories={cats} onCommit={vi.fn()} />);
+    renderWithProviders(<ImportPreview preview={preview} categories={cats} onCommit={vi.fn()} />);
     expect(screen.getByText(/Rows not imported/)).toBeInTheDocument();
     expect(screen.getByText(/Saldo final;;;1\.234,56/)).toBeInTheDocument();
     expect(screen.getByText('AI is off')).toBeInTheDocument();
@@ -55,7 +56,7 @@ describe('ImportPreview', () => {
 
   test('a possible manual match shows the manual entry and defaults to skip; replace sends its id', async () => {
     const onCommit = vi.fn();
-    render(<ImportPreview preview={preview} categories={cats} onCommit={onCommit} />);
+    renderWithProviders(<ImportPreview preview={preview} categories={cats} onCommit={onCommit} />);
     const tr = rowEl('CAFE CENTRAL');
     expect(within(tr).getByText(/Coffee cash/)).toBeInTheDocument();
     expect(within(tr).getByText(/2026-11-03/)).toBeInTheDocument();
@@ -72,7 +73,7 @@ describe('ImportPreview', () => {
 
   test('changing a category marks only that row as manual', async () => {
     const onCommit = vi.fn();
-    render(<ImportPreview preview={preview} categories={cats} onCommit={onCommit} />);
+    renderWithProviders(<ImportPreview preview={preview} categories={cats} onCommit={onCommit} />);
     await userEvent.selectOptions(within(rowEl('NETFLIX.COM')).getByRole('combobox', { name: /category/i }), '2');
     await userEvent.click(screen.getByRole('button', { name: 'Save 2 transactions' }));
     const sent = onCommit.mock.calls[0][0] as { key: string }[];

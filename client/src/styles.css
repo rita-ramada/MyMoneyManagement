@@ -83,6 +83,13 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 .num { font-variant-numeric: tabular-nums; }
 @media (max-width: 900px) { .home-grid { grid-template-columns: 1fr; } }
 
+/* Import */
+.mapper .row, .mapper .table-wrap { margin-bottom: 14px; }
+.mapper p { margin: 0 0 14px; }
+.mapper p:last-child { margin-bottom: 0; }
+/* On phones only the current step shows its label (screen readers get all), so the steps stay on one line. */
+@media (max-width: 48em) { .import-steps button:not([data-progress]) > :last-child { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+
 /* App shell: icon rail (72px) and phone tab bar */
 .rail { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 0; background: var(--mm-card); border-color: var(--mm-border); }
 .rail-logo { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, #7c5cff, #22d3ee); margin-bottom: 12px; flex: none; }

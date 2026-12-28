@@ -53,7 +53,7 @@ export function RuleModal({ draft, categories, onClose }: Props) {
       {saved ? (
         <>
           <Text size="sm">{`Apply to ${n} existing transaction${n === 1 ? '' : 's'}?`}</Text>
-          <Text size="sm" c="dimmed" mb="md">Categories you set by hand stay as they are.</Text>
+          <Text size="sm" c="dimmed" mb="md">Categories you chose by hand stay as they are. Uncategorized transactions get this one.</Text>
           <ErrorText error={apply.error} />
           <Group justify="flex-end">
             <Button variant="default" onClick={onClose}>Not now</Button>

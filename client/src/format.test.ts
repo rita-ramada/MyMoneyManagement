@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { formatEuros, parsePastedNumber } from './format';
+import { formatEuros, parseNumber } from './format';
 
 const norm = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ');
 
@@ -11,11 +11,20 @@ describe('formatEuros', () => {
   });
 });
 
-describe('parsePastedNumber', () => {
+describe('parseNumber', () => {
+  const euros = { decimals: 2, grouping: true };
   test.each([
-    ['12,30', 12.3], ['12.30', 12.3], ['12', 12], [' 1234,5 ', 1234.5], ['-3,10', -3.1],
-    ['1.234,50 €', 1234.5], ['1 234,50', 1234.5], ['1.234', 1234], ['1.234.567,8', 1234567.8],
-  ])('%s → %d', (input, n) => expect(parsePastedNumber(input, 2)).toBe(n));
+    ['12,30', 12.3], ['12.30', 12.3], ['12', 12], ['12,', 12], [' 1234,5 ', 1234.5], ['-3,10', -3.1], ['0,07', 0.07],
+    ['1.234,50 €', 1234.5], ['1 234,50', 1234.5], ['1,234.50', 1234.5], ['1.234', 1234], ['1.234.567,8', 1234567.8],
+  ])('%s → %d', (input, n) => expect(parseNumber(input, euros)).toBe(n));
 
-  test.each(['x', '', '12,345', '1,2,3', '1,234.50'])('%s → null', (input) => expect(parsePastedNumber(input, 2)).toBeNull());
+  test.each(['x', '', '-', '12,345', '1,2,3', '0.500', '1.23,4', '12.34.567'])('%s → null', (input) => (
+    expect(parseNumber(input, euros)).toBeNull()));
+
+  test('without grouping a dot is always the decimal point', () => {
+    const percent = { decimals: 3, grouping: false };
+    expect(parseNumber('2.125', percent)).toBe(2.125);
+    expect(parseNumber('0.050 %', percent)).toBe(0.05);
+    expect(parseNumber('1.234,5', percent)).toBeNull();
+  });
 });

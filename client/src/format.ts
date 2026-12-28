@@ -5,15 +5,17 @@ export function formatEuros(cents: number): string {
 }
 
 /**
- * A number pasted from a bank page or a spreadsheet: "12,30", "12.30", "1.234,50", "1 234,50 €".
- * A dot followed by exactly 3 digits groups thousands, as in Portugal. Null when unsure,
- * including more than `decimals` digits after the separator ("12,345" may mean twelve thousand).
+ * Reads a number typed or pasted: "12,30", "12.30", "1.234,50", "1,234.50", "1 234,50 €".
+ * Null when it can't be read with certainty, or has more than `decimals` decimals; never a guess.
+ * With `grouping`, a dot before exactly 3 digits separates thousands, as in Portugal ("1.234").
  */
-export function parsePastedNumber(input: string, decimals: number): number | null {
+export function parseNumber(input: string, { decimals, grouping }: { decimals: number; grouping: boolean }): number | null {
   const s = input.replace(/[\s€%]/g, '').replace(/^\u2212/, '-');
-  if ((/[.,](\d+)$/.exec(s)?.[1].length ?? 0) > decimals && !/^[+-]?\d{1,3}(\.\d{3})+$/.test(s)) return null;
-  if (/^[+-]?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) return Number(s.replace(/\./g, '').replace(',', '.'));
-  if (/^[+-]?\d+([.,]\d+)?$/.test(s)) return Number(s.replace(',', '.'));
+  const tail = `\\d{1,${decimals}}`;
+  if (new RegExp(`^-?\\d+([.,](${tail})?)?$`).test(s)) return Number(s.replace(',', '.'));
+  if (!grouping) return null;
+  if (new RegExp(`^-?[1-9]\\d{0,2}(\\.\\d{3})+(,${tail})?$`).test(s)) return Number(s.replace(/\./g, '').replace(',', '.'));
+  if (new RegExp(`^-?[1-9]\\d{0,2}(,\\d{3})+\\.${tail}$`).test(s)) return Number(s.replace(/,/g, ''));
   return null;
 }
 

@@ -27,5 +27,6 @@ Approaches: hide table columns (loses the date or account), or stacked rows (eve
 ## 5. Forms (#19)
 - Shared `EuroInput`, `PercentInput` and `DateField`, so amounts and dates behave the same everywhere.
 - Typed dates are read day first (`3/4/2026` is 3 April). Mantine's default reads them month first.
-- Pasted amounts accept `12,30`, `12.30` and `1.234,50`.
+- Amounts, typed or pasted, accept `12,30`, `12.30`, `1.234,50` and `1,234.50`. They use a text field, not the `NumberInput` named in the issue **(call)**: that one drops characters, so `1.234,50` became `1,23`.
+- Text that can't be read as an amount or date shows an error and blocks saving; the previous value is never saved in its place.
 - The import screens are not in #19 and keep their inputs.

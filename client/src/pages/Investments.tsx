@@ -157,7 +157,6 @@ function ManageHolding({ holding, onDone }: { holding?: Holding; onDone: () => v
             <PercentInput
               label="Expected yearly return (%)"
               required
-              allowNegative
               value={percent}
               onChange={setPercent}
               error={!inRange && 'Between -100 and 100'}

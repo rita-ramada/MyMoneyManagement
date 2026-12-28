@@ -4,12 +4,17 @@ export function formatEuros(cents: number): string {
   return eur.format(cents / 100);
 }
 
-/** Accepts "12,30", "12.30", "12", "-3,10". At most 2 decimals; no thousands separators. */
-export function parseEurosToCents(input: string): number | null {
-  const m = /^(-)?(\d+)(?:[.,](\d{1,2}))?$/.exec(input.trim());
-  if (!m) return null;
-  const cents = Number(m[2]) * 100 + Number((m[3] ?? '').padEnd(2, '0'));
-  return m[1] ? -cents : cents;
+/**
+ * A number pasted from a bank page or a spreadsheet: "12,30", "12.30", "1.234,50", "1 234,50 €".
+ * A dot followed by exactly 3 digits groups thousands, as in Portugal. Null when unsure,
+ * including more than `decimals` digits after the separator ("12,345" may mean twelve thousand).
+ */
+export function parsePastedNumber(input: string, decimals: number): number | null {
+  const s = input.replace(/[\s€%]/g, '').replace(/^\u2212/, '-');
+  if ((/[.,](\d+)$/.exec(s)?.[1].length ?? 0) > decimals && !/^[+-]?\d{1,3}(\.\d{3})+$/.test(s)) return null;
+  if (/^[+-]?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) return Number(s.replace(/\./g, '').replace(',', '.'));
+  if (/^[+-]?\d+([.,]\d+)?$/.test(s)) return Number(s.replace(',', '.'));
+  return null;
 }
 
 export function todayIso(): string {

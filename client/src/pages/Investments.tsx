@@ -1,16 +1,17 @@
 import type { Holding, HoldingPoint } from '@mmm/shared/src/types';
-import { Button, Card, Group, Select, Skeleton, Stack, Text } from '@mantine/core';
+import { Button, Card, Group, Modal, Select, SimpleGrid, Skeleton, Stack, Text, TextInput } from '@mantine/core';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import {
   CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import { api, exportUrls, type HoldingInput, type HoldingReportRow } from '../api';
-import { formatEuros, parseEurosToCents, todayIso } from '../format';
+import { formatEuros, todayIso } from '../format';
 import { CardTitle } from '../ui/CardTitle';
 import { euroTick, legendText, shortMonth, SingleMonthBars, tooltipItem, tooltipStyle } from '../ui/charts';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorText } from '../ui/ErrorText';
+import { DateField, EuroInput, PercentInput } from '../ui/fields';
 import { Money } from '../ui/Money';
 import { PageHeader } from '../ui/PageHeader';
 import { CATEGORY_PALETTE } from '../ui/theme';
@@ -27,44 +28,35 @@ const typeLabel = (t: Holding['type']) => TYPES.find((x) => x.value === t)?.labe
 const pct = new Intl.NumberFormat('pt-PT', { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const share = new Intl.NumberFormat('pt-PT', { style: 'percent', maximumFractionDigits: 0 });
 
-/** "2,5" → 0.025; null when not a number. */
-export function parsePercent(input: string): number | null {
-  const s = input.trim().replace(',', '.');
-  if (!/^-?\d+(\.\d+)?$/.test(s)) return null;
-  return Math.round(Number(s) * 1000) / 100000;
-}
+const CONTRIBUTION_KINDS = [
+  { value: 'monthly', label: 'Monthly (0 stops it)' },
+  { value: 'one_off', label: 'One-off' },
+];
 
-function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  const id = `modal-${title.replace(/\W+/g, '-')}`;
-  return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby={id} onClick={(e) => e.stopPropagation()}>
-        <h2 id={id}>{title}</h2>
-        {children}
-      </div>
-    </div>
-  );
+function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  return <Modal opened onClose={onClose} title={title} size="lg" centered closeButtonProps={{ 'aria-label': 'Close' }}>{children}</Modal>;
 }
 
 function UpdateValue({ holding, onDone }: { holding: Holding; onDone: () => void }) {
   const [date, setDate] = useState(todayIso());
-  const [value, setValue] = useState('');
-  const cents = parseEurosToCents(value);
+  const [cents, setCents] = useState<number | null>(null);
   const save = useMutation({ mutationFn: () => api.addValuation(holding.id, { date, valueCents: cents! }), onSuccess: onDone });
   return (
-    <Modal title={`Update value — ${holding.name}`} onClose={onDone}>
-      <form onSubmit={(e) => { e.preventDefault(); if (cents !== null && cents >= 0) save.mutate(); }}>
-        <div className="row">
-          <label>Date<input aria-label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
-          <label>Current value (€)<input aria-label="Current value (€)" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} /></label>
-        </div>
-        <ErrorText error={save.error} />
-        <div className="row">
-          <button type="submit" disabled={cents === null || cents < 0 || save.isPending}>Save value</button>
-          <button type="button" onClick={onDone}>Cancel</button>
-        </div>
+    <Dialog title={`Update value — ${holding.name}`} onClose={onDone}>
+      <form onSubmit={(e) => { e.preventDefault(); if (cents !== null) save.mutate(); }}>
+        <Stack gap="sm">
+          <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
+            <DateField label="Date" required value={date} onChange={setDate} />
+            <EuroInput label="Current value (€)" required data-autofocus cents={cents} onChange={setCents} />
+          </SimpleGrid>
+          <ErrorText error={save.error} />
+          <Group justify="flex-end">
+            <Button variant="default" onClick={onDone}>Cancel</Button>
+            <Button type="submit" variant="gradient" disabled={cents === null || save.isPending}>Save value</Button>
+          </Group>
+        </Stack>
       </form>
-    </Modal>
+    </Dialog>
   );
 }
 
@@ -72,13 +64,12 @@ function Contributions({ holding }: { holding: Holding }) {
   const invalidate = useInvalidate();
   const list = useQuery({ queryKey: ['contributions', holding.id], queryFn: () => api.listContributions(holding.id) });
   const [kind, setKind] = useState<'monthly' | 'one_off'>('monthly');
-  const [amount, setAmount] = useState('');
+  const [cents, setCents] = useState<number | null>(null);
   const [from, setFrom] = useState(holding.startDate);
-  const cents = parseEurosToCents(amount);
   const changed = () => invalidate('contributions', 'investments', 'netWorth');
   const add = useMutation({
     mutationFn: () => api.addContribution(holding.id, { kind, amountCents: cents!, effectiveFrom: from }),
-    onSuccess: () => { setAmount(''); changed(); },
+    onSuccess: () => { setCents(null); changed(); },
   });
   const remove = useMutation({ mutationFn: (id: number) => api.deleteContribution(id), onSuccess: changed });
   return (
@@ -86,23 +77,27 @@ function Contributions({ holding }: { holding: Holding }) {
       <h3>Money put in</h3>
       <ul className="list">
         {list.data?.map((c) => (
-          <li key={c.id} className="row">
-            <span>{c.kind === 'monthly' ? `${formatEuros(c.amountCents)} / month from ${c.effectiveFrom}` : `${formatEuros(c.amountCents)} once on ${c.effectiveFrom}`}</span>
-            <button type="button" onClick={() => remove.mutate(c.id)}>Remove</button>
+          <li key={c.id} className="settings-row">
+            <Text size="sm">{c.kind === 'monthly' ? `${formatEuros(c.amountCents)} / month from ${c.effectiveFrom}` : `${formatEuros(c.amountCents)} once on ${c.effectiveFrom}`}</Text>
+            <Button variant="default" size="xs" onClick={() => remove.mutate(c.id)}>Remove</Button>
           </li>
         ))}
       </ul>
-      <form className="row" onSubmit={(e) => { e.preventDefault(); if (cents !== null && cents >= 0) add.mutate(); }}>
-        <label>
-          Kind
-          <select aria-label="Contribution kind" value={kind} onChange={(e) => setKind(e.target.value as 'monthly' | 'one_off')}>
-            <option value="monthly">Monthly amount (from date; 0 stops it)</option>
-            <option value="one_off">One-off amount</option>
-          </select>
-        </label>
-        <label>Amount (€)<input aria-label="Contribution amount (€)" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
-        <label>{kind === 'monthly' ? 'From' : 'On'}<input aria-label="Contribution date" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-        <button type="submit" disabled={cents === null || cents < 0 || add.isPending}>Add</button>
+      <form onSubmit={(e) => { e.preventDefault(); if (cents !== null) add.mutate(); }}>
+        <Group gap="xs" align="end">
+          <Select
+            label="Contribution kind"
+            size="xs"
+            style={{ flex: 1, minWidth: 220 }}
+            allowDeselect={false}
+            data={CONTRIBUTION_KINDS}
+            value={kind}
+            onChange={(v) => { if (v) setKind(v as 'monthly' | 'one_off'); }}
+          />
+          <EuroInput label="Contribution amount (€)" size="xs" w={150} required cents={cents} onChange={setCents} />
+          <DateField label={kind === 'monthly' ? 'From' : 'On'} size="xs" w={130} required value={from} onChange={setFrom} />
+          <Button type="submit" variant="gradient" size="xs" disabled={cents === null || add.isPending}>Add</Button>
+        </Group>
       </form>
       <ErrorText error={add.error ?? remove.error} />
     </>
@@ -119,12 +114,12 @@ function Valuations({ holding }: { holding: Holding }) {
   return (
     <>
       <h3>Values you entered</h3>
-      {list.data?.length === 0 && <p className="muted">None yet. Use “Update value” on the card.</p>}
+      {list.data?.length === 0 && <Text size="sm" c="dimmed">None yet. Use “Update value” on the card.</Text>}
       <ul className="list">
         {list.data?.map((v) => (
-          <li key={v.id} className="row">
-            <span>{formatEuros(v.valueCents)} on {v.date}</span>
-            <button type="button" onClick={() => { if (window.confirm(`Remove the value entered on ${v.date}?`)) remove.mutate(v.id); }}>Remove</button>
+          <li key={v.id} className="settings-row">
+            <Text size="sm">{formatEuros(v.valueCents)} on {v.date}</Text>
+            <Button variant="default" size="xs" onClick={() => { if (window.confirm(`Remove the value entered on ${v.date}?`)) remove.mutate(v.id); }}>Remove</Button>
           </li>
         ))}
       </ul>
@@ -138,13 +133,13 @@ function ManageHolding({ holding, onDone }: { holding?: Holding; onDone: () => v
   const [name, setName] = useState(holding?.name ?? '');
   const [type, setType] = useState<Holding['type']>(holding?.type ?? 'etf');
   const [startDate, setStartDate] = useState(holding?.startDate ?? todayIso());
-  const [ret, setRet] = useState(holding ? String(Math.round(holding.expectedAnnualReturn * 10000) / 100).replace('.', ',') : '');
-  const rate = parsePercent(ret);
-  const valid = name.trim() !== '' && rate !== null && rate >= -1 && rate <= 1;
+  const [percent, setPercent] = useState<number | null>(holding ? holding.expectedAnnualReturn * 100 : null);
+  const inRange = percent === null || Math.abs(percent) <= 100;
+  const valid = name.trim() !== '' && percent !== null && inRange;
   const changed = () => invalidate('investments', 'netWorth');
   const save = useMutation({
     mutationFn: () => {
-      const body: HoldingInput = { name: name.trim(), type, startDate, expectedAnnualReturn: rate! };
+      const body: HoldingInput = { name: name.trim(), type, startDate, expectedAnnualReturn: Math.round(percent! * 1000) / 100000 };
       return holding ? api.updateHolding(holding.id, body) : api.createHolding(body);
     },
     onSuccess: () => { changed(); if (!holding) onDone(); },
@@ -152,31 +147,37 @@ function ManageHolding({ holding, onDone }: { holding?: Holding; onDone: () => v
   const remove = useMutation({ mutationFn: () => api.deleteHolding(holding!.id), onSuccess: () => { changed(); onDone(); } });
   const submit = (e: FormEvent) => { e.preventDefault(); if (valid) save.mutate(); };
   return (
-    <Modal title={holding ? `Edit ${holding.name}` : 'Add holding'} onClose={onDone}>
+    <Dialog title={holding ? `Edit ${holding.name}` : 'Add holding'} onClose={onDone}>
       <form onSubmit={submit}>
-        <div className="row">
-          <label>Name<input aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} /></label>
-          <label>
-            Type
-            <select aria-label="Type" value={type} onChange={(e) => setType(e.target.value as Holding['type'])}>
-              {TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-            </select>
-          </label>
-        </div>
-        <div className="row">
-          <label>Start date<input aria-label="Start date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} /></label>
-          <label>Expected yearly return (%)<input aria-label="Expected yearly return (%)" inputMode="decimal" value={ret} onChange={(e) => setRet(e.target.value)} /></label>
-        </div>
-        <ErrorText error={save.error ?? remove.error} />
-        <div className="row">
-          <button type="submit" disabled={!valid || save.isPending}>Save holding</button>
-          {holding && <button type="button" onClick={() => { if (window.confirm(`Delete ${holding.name} and its history?`)) remove.mutate(); }}>Delete holding</button>}
-          <button type="button" onClick={onDone}>Close</button>
-        </div>
+        <Stack gap="sm">
+          <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
+            <TextInput label="Name" required data-autofocus value={name} onChange={(e) => setName(e.currentTarget.value)} />
+            <Select label="Type" required allowDeselect={false} data={TYPES} value={type} onChange={(v) => { if (v) setType(v as Holding['type']); }} />
+            <DateField label="Start date" required value={startDate} onChange={setStartDate} />
+            <PercentInput
+              label="Expected yearly return (%)"
+              required
+              allowNegative
+              value={percent}
+              onChange={setPercent}
+              error={!inRange && 'Between -100 and 100'}
+            />
+          </SimpleGrid>
+          <ErrorText error={save.error ?? remove.error} />
+          <Group justify="flex-end">
+            {holding && (
+              <Button variant="subtle" color="red" mr="auto" onClick={() => { if (window.confirm(`Delete ${holding.name} and its history?`)) remove.mutate(); }}>
+                Delete holding
+              </Button>
+            )}
+            <Button variant="default" onClick={onDone}>{holding ? 'Close' : 'Cancel'}</Button>
+            <Button type="submit" variant="gradient" disabled={!valid || save.isPending}>Save holding</Button>
+          </Group>
+        </Stack>
       </form>
       {holding && <Contributions holding={holding} />}
       {holding && <Valuations holding={holding} />}
-    </Modal>
+    </Dialog>
   );
 }
 

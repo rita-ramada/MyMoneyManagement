@@ -1,9 +1,9 @@
 import type { Account, Category } from '@mmm/shared/src/types';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { api } from '../api';
+import { pickOption, renderWithProviders } from '../test-utils';
 import AddTransactionForm from './AddTransactionForm';
 
 vi.mock('../api', async (orig) => {
@@ -21,8 +21,7 @@ const categories: Category[] = [
 ];
 
 function renderForm(onSaved = vi.fn()) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={qc}><AddTransactionForm accounts={accounts} categories={categories} onSaved={onSaved} /></QueryClientProvider>);
+  renderWithProviders(<AddTransactionForm accounts={accounts} categories={categories} onSaved={onSaved} />);
   return onSaved;
 }
 
@@ -36,8 +35,8 @@ describe('AddTransactionForm', () => {
   test('pre-selects the suggested category for the description', async () => {
     m.suggestCategory.mockResolvedValue({ categoryId: 3 });
     renderForm();
-    await userEvent.type(screen.getByLabelText('Description'), 'Continente');
-    await waitFor(() => expect(screen.getByLabelText('Category')).toHaveValue('3'));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Description' }), 'Continente');
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Category' })).toHaveValue('Shopping'));
     expect(m.suggestCategory).toHaveBeenLastCalledWith('Continente');
   });
 
@@ -46,19 +45,19 @@ describe('AddTransactionForm', () => {
     m.suggestCategory.mockReturnValue(new Promise((r) => { resolve = r; }));
     renderForm();
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText('Description'), 'Continente');
+    await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Continente');
     await waitFor(() => expect(m.suggestCategory).toHaveBeenCalled());
-    await user.selectOptions(screen.getByLabelText('Category'), '2');
+    await pickOption('Category', 'Eating Out');
     resolve({ categoryId: 3 });
     await new Promise((r) => setTimeout(r, 20));
-    expect(screen.getByLabelText('Category')).toHaveValue('2');
+    expect(screen.getByRole('textbox', { name: 'Category' })).toHaveValue('Eating Out');
   });
 
   test('an expense of 12,30 is sent as -1230 cents', async () => {
     const onSaved = renderForm();
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText('Description'), 'Coffee');
-    await user.type(screen.getByLabelText('Amount (€)'), '12,30');
+    await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Coffee');
+    await user.type(screen.getByRole('textbox', { name: 'Amount (€)' }), '12,30');
     await user.click(screen.getByRole('button', { name: 'Save transaction' }));
     await waitFor(() => expect(m.createTransaction).toHaveBeenCalledWith(expect.objectContaining({ accountId: 1, description: 'Coffee', amountCents: -1230 })));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
@@ -67,22 +66,22 @@ describe('AddTransactionForm', () => {
   test('income of 12,30 is sent as 1230 cents', async () => {
     renderForm();
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText('Description'), 'Refund');
-    await user.type(screen.getByLabelText('Amount (€)'), '12,30');
-    await user.click(screen.getByLabelText('Income'));
+    await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Refund');
+    await user.type(screen.getByRole('textbox', { name: 'Amount (€)' }), '12,30');
+    await user.click(screen.getByRole('radio', { name: 'Income' }));
     await user.click(screen.getByRole('button', { name: 'Save transaction' }));
     await waitFor(() => expect(m.createTransaction).toHaveBeenCalledWith(expect.objectContaining({ amountCents: 1230 })));
   });
 
   test.each([
     ['empty description', '', '12,30'],
-    ['invalid amount', 'Coffee', '12,3,0'],
+    ['an amount that is not a number', 'Coffee', 'abc'],
     ['zero amount', 'Coffee', '0'],
   ])('%s disables saving', async (_name, description, amount) => {
     renderForm();
     const user = userEvent.setup();
-    if (description) await user.type(screen.getByLabelText('Description'), description);
-    await user.type(screen.getByLabelText('Amount (€)'), amount);
+    if (description) await user.type(screen.getByRole('textbox', { name: 'Description' }), description);
+    await user.type(screen.getByRole('textbox', { name: 'Amount (€)' }), amount);
     const save = screen.getByRole('button', { name: 'Save transaction' });
     expect(save).toBeDisabled();
     await user.click(save);

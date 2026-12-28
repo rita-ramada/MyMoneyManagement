@@ -49,7 +49,7 @@ export function AiAndPrivacy() {
           <form onSubmit={(e) => { e.preventDefault(); addPattern(); }}>
             <Group gap="xs" align="end">
               <TextInput label="New word" size="xs" value={pattern} onChange={(e) => setPattern(e.currentTarget.value)} />
-              <Button type="submit" size="xs" disabled={!pattern.trim() || update.isPending}>Add word</Button>
+              <Button type="submit" variant="gradient" size="xs" disabled={!pattern.trim() || update.isPending}>Add word</Button>
             </Group>
           </form>
         </>

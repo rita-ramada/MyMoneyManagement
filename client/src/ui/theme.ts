@@ -29,6 +29,7 @@ export const theme = createTheme({
     },
     Popover: { styles: { dropdown: surface } },
     Menu: { styles: { dropdown: surface } },
+    Modal: { styles: { content: { backgroundColor: 'var(--mm-card)' }, header: { backgroundColor: 'var(--mm-card)' }, title: { fontWeight: 700 } } },
   },
 });
 
@@ -80,6 +81,8 @@ const mantineSurface = (v: typeof light) => ({
   '--mantine-color-text': v['--mm-text'],
   '--mantine-color-dimmed': v['--mm-muted'],
   '--mantine-color-default': v['--mm-card'],
+  '--mantine-color-disabled': v['--mm-hover'],
+  '--mantine-color-disabled-border': v['--mm-border'],
   '--mantine-color-default-hover': v['--mm-hover'],
   '--mantine-color-default-border': v['--mm-border'],
 });

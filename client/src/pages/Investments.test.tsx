@@ -2,7 +2,7 @@ import type { Holding } from '@mmm/shared/src/types';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { renderWithProviders } from '../test-utils';
+import { pickOption, renderWithProviders } from '../test-utils';
 import { api, type HoldingReportRow } from '../api';
 import Investments from './Investments';
 
@@ -54,9 +54,9 @@ describe('Investments', () => {
     const card = await screen.findByRole('article');
     await user.click(within(card).getByRole('button', { name: 'Update value' }));
     const dialog = screen.getByRole('dialog', { name: /Update value/ });
-    await user.clear(within(dialog).getByLabelText('Date'));
-    await user.type(within(dialog).getByLabelText('Date'), '2026-11-20');
-    await user.type(within(dialog).getByLabelText('Current value (€)'), '1500,50');
+    await user.clear(within(dialog).getByRole('textbox', { name: 'Date' }));
+    await user.type(within(dialog).getByRole('textbox', { name: 'Date' }), '2026-11-20');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Current value (€)' }), '1500,50');
     await user.click(within(dialog).getByRole('button', { name: 'Save value' }));
     await waitFor(() => expect(m.addValuation).toHaveBeenCalledWith(1, { date: '2026-11-20', valueCents: 150050 }));
   });
@@ -66,11 +66,11 @@ describe('Investments', () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Add holding' }));
     const dialog = screen.getByRole('dialog', { name: /Add holding/ });
-    await user.type(within(dialog).getByLabelText('Name'), 'Certificados de Aforro A');
-    await user.selectOptions(within(dialog).getByLabelText('Type'), 'savings_certificate');
-    await user.clear(within(dialog).getByLabelText('Start date'));
-    await user.type(within(dialog).getByLabelText('Start date'), '2025-03-01');
-    await user.type(within(dialog).getByLabelText('Expected yearly return (%)'), '2,5');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Certificados de Aforro A');
+    await pickOption('Type', 'Savings certificate');
+    await user.clear(within(dialog).getByRole('textbox', { name: 'Start date' }));
+    await user.type(within(dialog).getByRole('textbox', { name: 'Start date' }), '2025-03-01');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Expected yearly return (%)' }), '2,5');
     await user.click(within(dialog).getByRole('button', { name: 'Save holding' }));
     await waitFor(() => expect(m.createHolding).toHaveBeenCalledWith({
       name: 'Certificados de Aforro A', type: 'savings_certificate', startDate: '2025-03-01', expectedAnnualReturn: 0.025,

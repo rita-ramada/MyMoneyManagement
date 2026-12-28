@@ -1,10 +1,11 @@
 import type { Account, Category, Transaction } from '@mmm/shared/src/types';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { api } from '../api';
 import { formatEuros } from '../format';
 import { renderWithProviders } from '../test-utils';
+import { PHONE_QUERY } from '../ui/breakpoints';
 import Transactions from './Transactions';
 
 vi.mock('../api', async (orig) => {
@@ -293,5 +294,41 @@ describe('Transactions — paging', () => {
     renderPage();
     expect(await screen.findByText('No transactions match these filters.')).toBeInTheDocument();
     expect(screen.queryByText(/^Showing/)).toBeNull();
+  });
+});
+
+describe('Transactions — on a phone', () => {
+  const original = window.matchMedia;
+  beforeEach(() => {
+    window.matchMedia = ((q: string) => ({ ...original(q), matches: q === PHONE_QUERY })) as typeof window.matchMedia;
+  });
+  afterEach(() => { window.matchMedia = original; });
+  const item = async (text: string) => (await screen.findByText(text)).closest('li')!;
+
+  test('every row shows its amount and category, without a table', async () => {
+    renderPage();
+    const li = await item('Mindpoint');
+    expect(li).toHaveTextContent('Groceries');
+    expect(norm(li.textContent)).toContain(norm(formatEuros(-4800)));
+    expect(li).not.toHaveTextContent('Santander'); // a single account says nothing new
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  test('with two accounts each row names its account', async () => {
+    m.listAccounts.mockResolvedValue([santander, { ...santander, id: 2, name: 'Savings' }]);
+    renderPage();
+    const li = await item('Mindpoint');
+    await waitFor(() => expect(li).toHaveTextContent('10 Aug 2026 · Santander'));
+  });
+
+  test('edit mode offers the category and the same buttons', async () => {
+    renderPage();
+    await item('Mindpoint');
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    const li = within(await item('Mindpoint'));
+    expect(li.getByRole('textbox', { name: 'Category for Mindpoint' })).toHaveValue('Groceries');
+    for (const name of ['Edit Mindpoint', 'Create rule from Mindpoint', 'Delete Mindpoint']) {
+      expect(li.getByRole('button', { name })).toBeInTheDocument();
+    }
   });
 });

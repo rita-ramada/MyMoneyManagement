@@ -70,6 +70,10 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 .num { font-variant-numeric: tabular-nums; }
 @media (max-width: 900px) { .home-grid { grid-template-columns: 1fr; } }
 
+/* Transactions on a phone */
+.tx-list { list-style: none; margin: 0; padding: 0 14px; }
+.tx-list li { padding: 10px 0; border-bottom: 1px solid var(--mm-border); }
+
 /* Import */
 .preview-group { background: none; border: 0; border-radius: 0; padding: 0; margin: 0 0 20px; }
 .preview-group h3 { margin-top: 0; }

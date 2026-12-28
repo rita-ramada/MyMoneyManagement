@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { CategorySource, ImportPreview, PreviewRow, Transaction } from '@mmm/shared/src/types';
 import type { AiCategorizer } from '../categorize/ai';
 import { categorizeRows } from '../categorize/categorizer';
+import { ruleMatcher } from '../categorize/rules';
 import { merchantKey } from '../categorize/text';
 import * as repo from '../db/repo';
 import { decodeCsvBytes, parseCsv, previewColumns } from '../import/csv';
@@ -102,12 +103,13 @@ export function importRouter(db: Database, ai: AiCategorizer | null): Router {
     }
     const matchByIndex = new Map(fresh.map(({ i }, k) => [i, matched[k]]));
 
+    const ruleFor = ruleMatcher(repo.listRules(db));
     const { results, aiNotice } = !b.categorize
       ? { results: new Map<string, { categoryId: number | null; source: CategorySource }>(), aiNotice: null }
       : await categorizeRows(
       fresh.map(({ p }) => ({ key: `L${p.line}`, description: p.description, amountCents: p.amountCents })),
       {
-        rules: new Map(repo.listRules(db).map((x) => [x.merchantKey, x.categoryId])),
+        ruleCategory: (key) => ruleFor(key)?.categoryId,
         transferPatterns: repo.getSetting<string[]>(db, 'transferPatterns', []),
         categories: repo.listCategories(db),
         ai,
@@ -186,9 +188,7 @@ export function importRouter(db: Database, ai: AiCategorizer | null): Router {
           importBatchId: batchId,
           dedupeHash: descriptionHash(b.accountId, row.date, row.amountCents, row.description),
         });
-        if (row.categorySource === 'manual' && row.categoryId !== null && mk !== '') {
-          repo.upsertRule(db, mk, row.categoryId);
-        }
+        if (row.categorySource === 'manual' && row.categoryId !== null) repo.learnRule(db, mk, row.categoryId);
       }
       return { batchId, saved: b.rows.length - skippedCount, skipped: skippedCount };
     })();

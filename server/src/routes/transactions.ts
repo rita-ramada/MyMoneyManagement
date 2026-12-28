@@ -100,7 +100,7 @@ export function transactionsRouter(db: Database): Router {
         importBatchId: null,
         dedupeHash: descriptionHash(b.accountId, b.date, b.amountCents, b.description),
       });
-      if (source === 'manual' && mk !== '') repo.upsertRule(db, mk, b.categoryId!);
+      if (source === 'manual') repo.learnRule(db, mk, b.categoryId!);
       return newId;
     })();
     res.status(201).json(repo.getTransaction(db, id));
@@ -136,7 +136,7 @@ export function transactionsRouter(db: Database): Router {
     const updated = db.transaction(() => {
       const u = repo.updateTransaction(db, id, patch);
       // The rule is keyed by this row's (possibly new) merchant key; other transactions are untouched.
-      if (categoryChanged && b.categoryId != null && u && u.merchantKey !== '') repo.upsertRule(db, u.merchantKey, b.categoryId);
+      if (categoryChanged && b.categoryId != null && u) repo.learnRule(db, u.merchantKey, b.categoryId);
       return u;
     })();
     res.json(updated);

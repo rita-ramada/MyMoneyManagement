@@ -26,7 +26,7 @@ describe('openDb', () => {
       openDb(file).close();
       const db = openDb(file);
       const row = db.prepare('SELECT count(*) AS n FROM migrations').get() as { n: number };
-      expect(row.n).toBe(1);
+      expect(row.n).toBe(2);
       db.close();
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });

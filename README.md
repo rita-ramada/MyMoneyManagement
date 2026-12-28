@@ -33,5 +33,5 @@ For development, `npm run dev` runs the server with auto-reload, and the UI runs
 - The API key stays on the server. It is never sent to the browser or logged.
 - The only thing that ever leaves your computer is sent to the AI when it categorizes a merchant it hasn't seen before. That is the **description**, with account numbers, IBANs, card numbers, phone numbers, emails and any group of 4 or more digits removed, plus the **amount**. Dates, account names and balances are never sent.
 - Transfers to people (descriptions matching *transfer patterns* such as `TRF` or `MB WAY`) are never sent. You can edit the patterns in Settings.
-- Your own corrections are saved as rules and applied first, so the more you use the app, the less it asks the AI.
+- Your own corrections are saved as rules and applied first (you can also write rules in **Settings → Rules**, such as *contains "MB WAY"*), so the more you use the app, the less it asks the AI.
 - To see exactly what is sent, set `LOG_AI_PAYLOAD=1` in `.env` and watch the server window.

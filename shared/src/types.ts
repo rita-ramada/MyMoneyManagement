@@ -48,7 +48,19 @@ export interface Transaction {
   dedupeHash: string;
 }
 
-export interface Rule { id: number; merchantKey: string; categoryId: number; createdAt: string }
+/** `exact` rules are learned from corrections; the others are written by hand. */
+export type RuleMatchType = 'exact' | 'contains' | 'starts_with';
+export interface Rule {
+  id: number;
+  matchType: RuleMatchType;
+  /** The text to match, cleaned up the same way as a transaction's merchant key. */
+  merchantKey: string;
+  categoryId: number;
+  createdAt: string;
+}
+export interface RuleInput { matchType: RuleMatchType; text: string; categoryId: number }
+/** `applicable`: stored transactions this rule would recategorize if applied now. */
+export interface SavedRule extends Rule { applicable: number }
 
 export interface Holding {
   id: number;

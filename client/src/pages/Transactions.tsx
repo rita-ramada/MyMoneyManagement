@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, exportUrls, type TransactionFilter } from '../api';
 import AddTransactionForm from '../components/AddTransactionForm';
+import { RuleModal, type RuleDraft } from '../components/RuleModal';
 import { EmptyState } from '../ui/EmptyState';
 import { PageHeader } from '../ui/PageHeader';
 import { ErrorText } from '../ui/ErrorText';
@@ -31,6 +32,7 @@ export default function Transactions() {
   // The page always opens locked; rows only change after pressing Edit.
   const [editMode, setEditMode] = useState(false);
   const [form, setForm] = useState<Transaction | 'new' | null>(null);
+  const [ruleDraft, setRuleDraft] = useState<RuleDraft | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Transaction | null>(null);
 
   const accounts = useQuery({ queryKey: ['accounts'], queryFn: api.listAccounts });
@@ -111,6 +113,8 @@ export default function Transactions() {
         )}
       </Modal>
 
+      {ruleDraft && categories.data && <RuleModal draft={ruleDraft} categories={categories.data} onClose={() => setRuleDraft(null)} />}
+
       <ErrorText error={txs.error ?? recategorize.error ?? remove.error} />
       <Card p={0}>
         {txs.isLoading && <Skeleton height={240} />}
@@ -124,6 +128,7 @@ export default function Transactions() {
             editing={editMode}
             onRecategorize={(t, categoryId) => recategorize.mutate({ id: t.id, categoryId })}
             onEdit={(t) => setForm(t)}
+            onCreateRule={(t) => setRuleDraft({ text: t.merchantKey, categoryId: t.categoryId })}
             onDelete={(t) => setConfirmDelete(t)}
           />
         )}

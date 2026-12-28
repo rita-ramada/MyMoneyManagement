@@ -1,6 +1,6 @@
 import type {
   Account, BankProfile, Category, CommitRow, Holding, HoldingContribution, HoldingPoint, HoldingValuation,
-  ImportPreview, Rule, SpendingSummary, Transaction, TransactionPage,
+  ImportPreview, Rule, RuleInput, SavedRule, SpendingSummary, Transaction, TransactionPage,
 } from '@mmm/shared/src/types';
 
 export class ApiError extends Error {
@@ -63,6 +63,9 @@ export const api = {
   updateCategory: (id: number, c: Omit<Category, 'id'>) => call<Category>('PUT', `/categories/${id}`, c),
 
   listRules: () => call<Rule[]>('GET', '/rules'),
+  createRule: (r: RuleInput) => call<SavedRule>('POST', '/rules', r),
+  updateRule: (id: number, r: RuleInput) => call<SavedRule>('PUT', `/rules/${id}`, r),
+  applyRule: (id: number) => call<{ updated: number }>('POST', `/rules/${id}/apply`),
   deleteRule: (id: number) => call<void>('DELETE', `/rules/${id}`),
   suggestCategory: (description: string) =>
     call<{ categoryId: number | null }>('GET', `/rules/suggest${qs({ description })}`),

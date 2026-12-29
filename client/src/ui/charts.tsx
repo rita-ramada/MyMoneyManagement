@@ -1,4 +1,6 @@
-import { Text } from '@mantine/core';
+import { Text, VisuallyHidden } from '@mantine/core';
+import type { ReactNode } from 'react';
+import { formatEuros } from '../format';
 import { Money } from './Money';
 
 export const shortMonth = (m: string) =>
@@ -34,5 +36,37 @@ export function SingleMonthBars({ month, bars }: { month: string; bars: MonthBar
       </div>
       <Text size="sm" c="dimmed" mt="sm">The trend appears once there's a second month.</Text>
     </div>
+  );
+}
+
+interface TrendProps {
+  title: string;
+  columns: string[];
+  /** One value per column: an amount in cents, or text. */
+  rows: { month: string; values: (number | string)[] }[];
+  /** The chart, which only sighted people can use. */
+  children: ReactNode;
+}
+
+/** A chart over months, with the same figures as a table for screen readers. */
+export function TrendChart({ title, columns, rows, children }: TrendProps) {
+  return (
+    <>
+      <div aria-hidden="true">{children}</div>
+      <VisuallyHidden component="div">
+        <table>
+          <caption>{title}</caption>
+          <thead><tr><th scope="col">Month</th>{columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.month}>
+                <th scope="row">{longMonth(r.month)}</th>
+                {r.values.map((v, i) => <td key={columns[i]}>{typeof v === 'number' ? formatEuros(v) : v}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </VisuallyHidden>
+    </>
   );
 }

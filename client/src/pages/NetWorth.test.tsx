@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { api } from '../api';
 import { renderWithProviders } from '../test-utils';
@@ -44,4 +44,12 @@ describe('Net worth', () => {
     renderWithProviders(<NetWorth />);
     expect(await screen.findByRole('link', { name: 'Open Settings' })).toHaveAttribute('href', '/settings');
   });
+});
+
+test('the trend can also be read as a table', async () => {
+  m.netWorth.mockResolvedValue([point('2026-10', 100000, 0), point('2026-11', 100000, 10000)]);
+  renderWithProviders(<NetWorth />);
+  const table = await screen.findByRole('table', { name: 'Over time' });
+  expect(within(table).getAllByRole('columnheader').map((c) => c.textContent)).toEqual(['Month', 'Bank accounts', 'Investments', 'Total']);
+  expect(within(table).getAllByRole('row')[2]).toHaveTextContent(/November 2026.*1\D?000,00.*100,00.*1\D?100,00/);
 });

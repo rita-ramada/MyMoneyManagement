@@ -1,5 +1,5 @@
 import type { Account, Category, Transaction } from '@mmm/shared/src/types';
-import { ActionIcon, Badge, Group, Select, Table, Text } from '@mantine/core';
+import { ActionIcon, Badge, Group, Select, Table, Text, VisuallyHidden } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { IconPencil, IconTrash, IconWand } from '@tabler/icons-react';
 import { PHONE_QUERY } from '../../ui/breakpoints';
@@ -108,7 +108,7 @@ function DesktopTable({ rows, accounts, categories, editing, ...on }: Props) {
             <Table.Th>Description</Table.Th>
             <Table.Th ta="right">Amount</Table.Th>
             <Table.Th>Category</Table.Th>
-            {editing && <Table.Th aria-label="Actions" />}
+            {editing && <Table.Th><VisuallyHidden>Actions</VisuallyHidden></Table.Th>}
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>

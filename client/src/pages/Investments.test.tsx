@@ -203,3 +203,11 @@ describe('Investments', () => {
     expect(await screen.findByRole('dialog', { name: 'Discard changes?' })).toBeInTheDocument();
   });
 });
+
+test('the value chart can be read as a table, and the donuts are left to their lists', async () => {
+  renderPage();
+  const table = await screen.findByRole('table', { name: 'Value vs money put in: Trading 212 ETFs' });
+  expect(within(table).getAllByRole('row')[2]).toHaveTextContent(/November 2026.*1\D?100,00.*1\D?136,00.*estimated/);
+  const list = screen.getByRole('list', { name: 'Split by holding' });
+  expect(list.parentElement!.querySelector('.recharts-responsive-container')!.closest('[aria-hidden="true"]')).toBeInTheDocument();
+});

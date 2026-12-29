@@ -1,5 +1,5 @@
 import { Button, Group, Title } from '@mantine/core';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { NotificationsBell } from './NotificationsBell';
 
@@ -11,11 +11,18 @@ interface Props { title: string; actions?: ReactNode }
  */
 export function PageHeader({ title, actions }: Props) {
   const navigate = useNavigate();
-  const onImportPage = useLocation().pathname === '/import';
+  const { pathname, key } = useLocation();
+  const onImportPage = pathname === '/import';
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { document.title = `${title} · MyMoneyManagement`; }, [title]);
+  // The link that was followed is gone or behind us, so the new page's heading takes focus.
+  // 'default' is the page the app was opened on, where the browser's own start is right.
+  const followedLink = useRef(key !== 'default').current;
+  useEffect(() => { if (followedLink) heading.current?.focus({ preventScroll: true }); }, [followedLink]);
   return (
     // Wraps on narrow screens so the header never makes the page wider than the phone.
     <Group justify="space-between" mb="lg" gap="sm">
-      <Title order={1} fz="1.6rem">{title}</Title>
+      <Title order={1} fz="1.6rem" ref={heading} tabIndex={-1} style={{ outline: 'none' }}>{title}</Title>
       <Group gap="sm" ml="auto">
         {actions}
         <NotificationsBell />

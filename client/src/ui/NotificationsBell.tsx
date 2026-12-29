@@ -22,7 +22,7 @@ export function NotificationsBell() {
       {/* The button itself is the target, so aria-expanded and aria-haspopup land on it. */}
       <Indicator color="red" label={n} size={16} disabled={n === 0} offset={4}>
         <Popover.Target>
-          <ActionIcon variant="default" size="lg" aria-label="Notifications" onClick={() => setOpened((o) => !o)}>
+          <ActionIcon variant="default" size="lg" aria-label={n > 0 ? `Notifications, ${n} waiting` : 'Notifications'} onClick={() => setOpened((o) => !o)}>
             <IconBell size={18} stroke={1.8} />
           </ActionIcon>
         </Popover.Target>

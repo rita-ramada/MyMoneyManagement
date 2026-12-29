@@ -343,3 +343,13 @@ describe('Transactions — on a phone', () => {
     }
   });
 });
+
+test('changing page or rows per page goes back to the top of the list', async () => {
+  const scroll = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
+  m.listTransactions.mockResolvedValue({ rows, total: 120 });
+  renderPage();
+  await userEvent.click(await screen.findByRole('button', { name: '2' }));
+  const card = screen.getByText('Mindpoint').closest('.mantine-Card-root');
+  await waitFor(() => expect(scroll.mock.contexts).toContain(card));
+  scroll.mockRestore();
+});

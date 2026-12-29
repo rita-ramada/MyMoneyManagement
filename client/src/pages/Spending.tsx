@@ -2,8 +2,7 @@ import type { SpendingSummary } from '@mmm/shared/src/types';
 import { Anchor, Card, Group, Select, Skeleton, Stack, Text } from '@mantine/core';
 import { MonthPickerInput } from '@mantine/dates';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '../api';
 import { formatEuros } from '../format';
@@ -131,8 +130,15 @@ function HistoryCard({ report: r }: { report: SpendingSummary }) {
 }
 
 export default function Spending() {
-  const [month, setMonth] = useState<string | undefined>();
-  const [accountId, setAccountId] = useState<number | undefined>();
+  // In the address, so Back and reload keep them.
+  const [params, setParams] = useSearchParams();
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.exec(params.get('month') ?? '')?.[0];
+  const accountId = Number(params.get('accountId')) || undefined;
+  const setParam = (key: 'month' | 'accountId', value: string | null) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value); else next.delete(key);
+    setParams(next, { replace: true });
+  };
   const accounts = useQuery({ queryKey: ['accounts'], queryFn: api.listAccounts });
   const report = useQuery({ queryKey: ['spending', month, accountId], queryFn: () => api.spendingReport(month, accountId) });
   const r = report.data;
@@ -149,7 +155,7 @@ export default function Spending() {
             w={180}
             valueFormat="MMMM YYYY"
             value={shown ? `${shown}-01` : null}
-            onChange={(v) => { if (v) setMonth(String(v).slice(0, 7)); }}
+            onChange={(v) => { if (v) setParam('month', String(v).slice(0, 7)); }}
           />
           <Select
             label="Account"
@@ -158,7 +164,7 @@ export default function Spending() {
             w={180}
             data={accounts.data?.map((a) => ({ value: String(a.id), label: a.name })) ?? []}
             value={accountId === undefined ? null : String(accountId)}
-            onChange={(v) => setAccountId(v ? Number(v) : undefined)}
+            onChange={(v) => setParam('accountId', v)}
           />
         </Group>
       </Card>

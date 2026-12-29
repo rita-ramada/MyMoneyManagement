@@ -87,3 +87,21 @@ test('Escape on a question inside a form closes only the question', async () => 
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Delete it?' })).toBeNull());
   expect(onClose).not.toHaveBeenCalled();
 });
+
+test.each([['kept mounted', true], ['removed', false]])('closing returns focus to the button that opened it (dialog %s)', async (_n, keep) => {
+  function Page() {
+    const [opened, setOpened] = useState(false);
+    return (
+      <>
+        <button type="button" onClick={() => setOpened(true)}>Open</button>
+        {(keep || opened) && <FormDialog opened={opened} title="Edit" onClose={() => setOpened(false)}><NameForm /></FormDialog>}
+      </>
+    );
+  }
+  renderWithProviders(<Page />);
+  await user.click(screen.getByRole('button', { name: 'Open' }));
+  await user.type(screen.getByLabelText('Name'), ' name');
+  await user.keyboard('{Escape}');
+  await user.click(screen.getByRole('button', { name: 'Discard' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus());
+});

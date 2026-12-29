@@ -72,6 +72,12 @@ export function FormDialog({ opened, title, onClose, size, children }: FormDialo
   const report = useRef<Guard['report']>((id, dirty) => {
     if (dirty) changed.current.add(id); else changed.current.delete(id);
   }).current;
+  // Mantine only returns focus from a dialog that isn't stacked and stays mounted.
+  useEffect(() => {
+    if (!opened) return;
+    const opener = document.activeElement;
+    return () => { if (opener instanceof HTMLElement) opener.focus({ preventScroll: true }); };
+  }, [opened]);
   const requestClose = () => { if (changed.current.size > 0) setAsking(true); else onClose(); };
   return (
     <Modal.Stack>

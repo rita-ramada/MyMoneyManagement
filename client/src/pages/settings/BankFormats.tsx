@@ -2,6 +2,7 @@ import { Menu, Text } from '@mantine/core';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../../api';
+import { useConfirm } from '../../ui/dialogs';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorText } from '../../ui/ErrorText';
 import { useInvalidate } from '../../useInvalidate';
@@ -20,8 +21,10 @@ export function BankFormats() {
     onSuccess: () => { invalidate('bankProfiles'); setRenaming(null); },
   });
   const remove = useMutation({ mutationFn: (id: number) => api.deleteBankProfile(id), onSuccess: () => invalidate('bankProfiles', 'accounts') });
+  const { ask, dialog } = useConfirm();
   return (
     <SectionCard title="Bank formats" hint="How to read each bank's CSV: which column holds the date, the description and the amount.">
+      {dialog}
       <ErrorText error={profiles.error ?? rename.error ?? remove.error} />
       {profiles.data?.length === 0 && <EmptyState message="None yet. One is saved the first time you import a CSV from a bank." />}
       <ul className="list">
@@ -34,7 +37,16 @@ export function BankFormats() {
                   <Text span size="sm" fw={600}>{p.name}</Text>
                   <RowMenu name={p.name}>
                     <Menu.Item onClick={() => setRenaming(p.id)}>Rename</Menu.Item>
-                    <Menu.Item color="red" onClick={() => { if (window.confirm(`Delete bank format "${p.name}"?`)) remove.mutate(p.id); }}>Delete</Menu.Item>
+                    <Menu.Item
+                      color="red"
+                      onClick={() => ask({
+                        title: `Delete "${p.name}"?`,
+                        message: "You'll map the columns again the next time you import from this bank. This can't be undone.",
+                        onConfirm: () => remove.mutate(p.id),
+                      })}
+                    >
+                      Delete
+                    </Menu.Item>
                   </RowMenu>
                 </>
               )}

@@ -125,14 +125,14 @@ describe('Settings', () => {
   test('a bank format is deleted from its menu after confirming', async () => {
     m.listBankProfiles.mockResolvedValue([{ id: 4, name: 'My bank' }]);
     m.deleteBankProfile.mockResolvedValue(undefined);
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     renderPage('formats');
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Actions for My bank' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
-    expect(confirm).toHaveBeenCalled();
+    const ask = await screen.findByRole('dialog', { name: 'Delete "My bank"?' });
+    expect(m.deleteBankProfile).not.toHaveBeenCalled();
+    await user.click(within(ask).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(m.deleteBankProfile).toHaveBeenCalledWith(4));
-    confirm.mockRestore();
   });
 
   test('rules are searched by merchant (ignoring accents) or category, and deleted one by one', async () => {
@@ -153,6 +153,9 @@ describe('Settings', () => {
     await user.clear(search);
     await user.type(search, 'grocer');
     await user.click(screen.getByRole('button', { name: 'Delete rule for CONTINENTE LISBOA' }));
+    const ask = await screen.findByRole('dialog', { name: 'Delete the rule for "CONTINENTE LISBOA"?' });
+    expect(m.deleteRule).not.toHaveBeenCalled();
+    await user.click(within(ask).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(m.deleteRule).toHaveBeenCalledWith(10));
 
     await user.clear(search);
@@ -177,6 +180,23 @@ describe('Settings', () => {
     expect(m.applyRule).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Apply' }));
     await waitFor(() => expect(m.applyRule).toHaveBeenCalledWith(5));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  test('a changed rule asks before closing; a saved one does not', async () => {
+    m.createRule.mockResolvedValue({ id: 5, matchType: 'contains', merchantKey: 'MB WAY', categoryId: 1, createdAt: '', applicable: 12 });
+    renderPage('rules');
+    const user = userEvent.setup();
+    const add = await screen.findByRole('button', { name: '+ Add rule' });
+    await waitFor(() => expect(add).toBeEnabled());
+    await user.click(add);
+    await user.type(screen.getByRole('textbox', { name: 'Text' }), 'mb way');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
+    await pickOption('Category', 'Groceries');
+    await user.click(screen.getByRole('button', { name: 'Save rule' }));
+    await screen.findByText('Apply to 12 existing transactions?');
+    await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
@@ -206,6 +226,9 @@ describe('Settings', () => {
     await user.click(screen.getByRole('button', { name: 'Add word' }));
     await waitFor(() => expect(m.updateSettings).toHaveBeenCalledWith({ transferPatterns: ['TRF', 'MB WAY'] }));
     await user.click(screen.getByRole('button', { name: 'Remove TRF' }));
+    const ask = await screen.findByRole('dialog', { name: 'Remove "TRF"?' });
+    expect(m.updateSettings).toHaveBeenCalledTimes(1);
+    await user.click(within(ask).getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(m.updateSettings).toHaveBeenLastCalledWith({ transferPatterns: [] }));
   });
 });

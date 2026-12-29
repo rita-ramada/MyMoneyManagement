@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { api } from '../../api';
 import { MATCH_LABEL, RuleModal, type RuleDraft } from '../../components/RuleModal';
 import { CategoryDot } from '../../ui/CategoryDot';
+import { useConfirm } from '../../ui/dialogs';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorText } from '../../ui/ErrorText';
 import { useInvalidate } from '../../useInvalidate';
@@ -20,6 +21,7 @@ export function Rules() {
   const [search, setSearch] = useState('');
   const [draft, setDraft] = useState<RuleDraft | null>(null);
   const remove = useMutation({ mutationFn: (id: number) => api.deleteRule(id), onSuccess: () => invalidate('rules') });
+  const { ask, dialog } = useConfirm();
   const names = new Map(categories.data?.map((c) => [c.id, c.name]));
   // Rules written by hand first: they are few and cover the most.
   const all = (rules.data ?? [])
@@ -34,6 +36,7 @@ export function Rules() {
       action={<Button variant="default" size="xs" disabled={!categories.data} onClick={() => setDraft({ text: '', categoryId: null })}>+ Add rule</Button>}
     >
       {draft && categories.data && <RuleModal draft={draft} categories={categories.data} onClose={() => setDraft(null)} />}
+      {dialog}
       <ErrorText error={rules.error ?? remove.error} />
       {rules.data?.length === 0 && <EmptyState message="No rules yet. Correcting a category creates one, or add your own." />}
       {all.length > 0 && (
@@ -59,7 +62,18 @@ export function Rules() {
                 </div>
                 <Group gap={8} wrap="nowrap"><CategoryDot categoryId={r.categoryId} /><Text span size="sm">{r.category}</Text></Group>
                 <ActionIcon variant="subtle" color="gray" disabled={!categories.data} aria-label={`Edit rule for ${r.merchantKey}`} onClick={() => setDraft({ rule: r })}><IconPencil size={16} /></ActionIcon>
-                <ActionIcon variant="subtle" color="gray" aria-label={`Delete rule for ${r.merchantKey}`} onClick={() => remove.mutate(r.id)}><IconTrash size={16} /></ActionIcon>
+                <ActionIcon
+                  variant="subtle"
+                  color="gray"
+                  aria-label={`Delete rule for ${r.merchantKey}`}
+                  onClick={() => ask({
+                    title: `Delete the rule for "${r.merchantKey}"?`,
+                    message: "Transactions keep the category they have now. This can't be undone.",
+                    onConfirm: () => remove.mutate(r.id),
+                  })}
+                >
+                  <IconTrash size={16} />
+                </ActionIcon>
               </li>
             ))}
           </ul>

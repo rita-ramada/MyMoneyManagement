@@ -1,0 +1,89 @@
+import { TextInput } from '@mantine/core';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { expect, test, vi } from 'vitest';
+import { renderWithProviders } from '../test-utils';
+import { FormDialog, useCloseGuard, useConfirm, useDirty } from './dialogs';
+
+function NameForm() {
+  const [name, setName] = useState('Old');
+  const { dirty, markSaved } = useDirty({ name });
+  const close = useCloseGuard(dirty);
+  const { ask, dialog } = useConfirm();
+  return (
+    <>
+      <TextInput label="Name" value={name} onChange={(e) => setName(e.currentTarget.value)} />
+      <button type="button" onClick={close}>Cancel</button>
+      <button type="button" onClick={markSaved}>Save</button>
+      <button type="button" onClick={() => ask({ title: 'Delete it?', message: 'Gone for good.', onConfirm: () => {} })}>Delete it</button>
+      {dialog}
+    </>
+  );
+}
+const open = () => {
+  const onClose = vi.fn();
+  renderWithProviders(<FormDialog opened title="Edit" onClose={onClose}><NameForm /></FormDialog>);
+  return onClose;
+};
+const user = userEvent.setup();
+const overlay = () => document.querySelector('.mantine-Modal-overlay')!;
+const discard = () => screen.queryByRole('dialog', { name: 'Discard changes?' });
+
+const waysOut: [string, () => Promise<void>][] = [
+  ['Escape', () => user.keyboard('{Escape}')],
+  ['Cancel', () => user.click(screen.getByRole('button', { name: 'Cancel' }))],
+  ['the X', () => user.click(screen.getByRole('button', { name: 'Close' }))],
+  ['a click outside', () => user.click(overlay())],
+];
+
+test.each(waysOut)('an unchanged form closes straight away with %s', async (_n, leave) => {
+  const onClose = open();
+  await leave();
+  expect(onClose).toHaveBeenCalledTimes(1);
+  expect(discard()).toBeNull();
+});
+
+test.each(waysOut)('a changed form asks before closing with %s', async (_n, leave) => {
+  const onClose = open();
+  await user.type(screen.getByLabelText('Name'), ' name');
+  await leave();
+  expect(discard()).toBeInTheDocument();
+  expect(onClose).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Discard' }));
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+test('Keep editing, or Escape on the question, returns to the form with its text', async () => {
+  const onClose = open();
+  await user.type(screen.getByLabelText('Name'), ' name');
+  await user.keyboard('{Escape}');
+  await user.click(screen.getByRole('button', { name: 'Keep editing' }));
+  expect(discard()).toBeNull();
+  await user.keyboard('{Escape}');
+  expect(discard()).toBeInTheDocument();
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(discard()).toBeNull());
+  expect(screen.getByLabelText('Name')).toHaveValue('Old name');
+  expect(onClose).not.toHaveBeenCalled();
+});
+
+test('typing the old value back, or saving, leaves nothing to discard', async () => {
+  const onClose = open();
+  await user.type(screen.getByLabelText('Name'), 'x{Backspace}');
+  await user.keyboard('{Escape}');
+  expect(onClose).toHaveBeenCalledTimes(1);
+  await user.type(screen.getByLabelText('Name'), 'x');
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  await user.keyboard('{Escape}');
+  expect(onClose).toHaveBeenCalledTimes(2);
+});
+
+test('Escape on a question inside a form closes only the question', async () => {
+  const onClose = open();
+  await user.click(screen.getByRole('button', { name: 'Delete it' }));
+  expect(screen.getByRole('dialog', { name: 'Delete it?' })).toHaveTextContent('Gone for good.');
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Delete it?' })).toBeNull());
+  expect(onClose).not.toHaveBeenCalled();
+});

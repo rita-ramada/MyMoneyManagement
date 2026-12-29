@@ -38,10 +38,10 @@ describe('Settings', () => {
     m.createAccount.mockResolvedValue({ id: 1, name: 'Main', bankProfileId: null, openingBalanceCents: 123450, openingBalanceDate: '2026-01-01' });
     renderPage();
     const user = userEvent.setup();
-    await user.type(await screen.findByLabelText('Account name'), 'Main');
-    await user.type(screen.getByLabelText('Opening balance (€)'), '1234,50');
-    await user.clear(screen.getByLabelText('Opening balance date'));
-    await user.type(screen.getByLabelText('Opening balance date'), '2026-01-01');
+    await user.type(await screen.findByRole('textbox', { name: 'Account name' }), 'Main');
+    await user.type(screen.getByRole('textbox', { name: 'Opening balance (€)' }), '1234,50');
+    await user.clear(screen.getByRole('textbox', { name: 'Opening balance date' }));
+    await user.type(screen.getByRole('textbox', { name: 'Opening balance date' }), '2026-01-01');
     await user.click(screen.getByRole('button', { name: 'Add account' }));
     await waitFor(() => expect(m.createAccount).toHaveBeenCalledWith({
       name: 'Main', bankProfileId: null, openingBalanceCents: 123450, openingBalanceDate: '2026-01-01',
@@ -54,7 +54,7 @@ describe('Settings', () => {
     renderPage();
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Edit Main' }));
-    const bal = screen.getByLabelText('Edit opening balance (€)');
+    const bal = screen.getByRole('textbox', { name: 'Opening balance (€)' });
     await user.clear(bal);
     await user.type(bal, '1200,50');
     await user.click(screen.getByRole('button', { name: 'Save account' }));

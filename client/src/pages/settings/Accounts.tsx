@@ -1,20 +1,38 @@
 import type { Account } from '@mmm/shared/src/types';
-import { ActionIcon, Button, Text } from '@mantine/core';
+import { ActionIcon, Button, Group, Text, TextInput } from '@mantine/core';
 import { IconPencil } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api } from '../../api';
-import { formatEuros, parseEurosToCents, todayIso } from '../../format';
+import { formatEuros, todayIso } from '../../format';
 import { ErrorText } from '../../ui/ErrorText';
+import { DateField, EuroInput } from '../../ui/fields';
 import { useInvalidate } from '../../useInvalidate';
 import { SectionCard } from './SectionCard';
+
+interface FieldsProps {
+  name: string; setName: (v: string) => void;
+  cents: number | null; setCents: (v: number | null) => void;
+  date: string; setDate: (v: string) => void;
+  /** A new account may leave the balance empty, meaning 0. */
+  balanceRequired?: boolean;
+}
+
+function AccountFields({ name, setName, cents, setCents, date, setDate, balanceRequired }: FieldsProps) {
+  return (
+    <>
+      <TextInput label="Account name" size="xs" required value={name} onChange={(e) => setName(e.currentTarget.value)} />
+      <EuroInput label="Opening balance (€)" size="xs" w={140} allowNegative required={balanceRequired} cents={cents} onChange={setCents} />
+      <DateField label="Opening balance date" size="xs" w={150} required value={date} onChange={setDate} />
+    </>
+  );
+}
 
 function EditAccount({ account, onDone }: { account: Account; onDone: () => void }) {
   const invalidate = useInvalidate();
   const [name, setName] = useState(account.name);
-  const [balance, setBalance] = useState((account.openingBalanceCents / 100).toFixed(2).replace('.', ','));
+  const [cents, setCents] = useState<number | null>(account.openingBalanceCents);
   const [date, setDate] = useState(account.openingBalanceDate);
-  const cents = parseEurosToCents(balance);
   const save = useMutation({
     mutationFn: () => api.updateAccount(account.id, {
       name: name.trim(), bankProfileId: account.bankProfileId, openingBalanceCents: cents!, openingBalanceDate: date,
@@ -22,12 +40,12 @@ function EditAccount({ account, onDone }: { account: Account; onDone: () => void
     onSuccess: () => { invalidate('accounts', 'netWorth'); onDone(); },
   });
   return (
-    <form className="row" onSubmit={(e) => { e.preventDefault(); if (name.trim() && cents !== null) save.mutate(); }}>
-      <label>Name<input aria-label="Edit account name" value={name} onChange={(e) => setName(e.target.value)} /></label>
-      <label>Opening balance (€)<input aria-label="Edit opening balance (€)" inputMode="decimal" value={balance} onChange={(e) => setBalance(e.target.value)} /></label>
-      <label>On<input aria-label="Edit opening balance date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
-      <Button type="submit" size="xs" disabled={!name.trim() || cents === null || save.isPending}>Save account</Button>
-      <Button variant="default" size="xs" onClick={onDone}>Cancel</Button>
+    <form onSubmit={(e) => { e.preventDefault(); if (name.trim() && cents !== null) save.mutate(); }}>
+      <Group gap="xs" align="end">
+        <AccountFields name={name} setName={setName} cents={cents} setCents={setCents} date={date} setDate={setDate} balanceRequired />
+        <Button type="submit" variant="gradient" size="xs" disabled={!name.trim() || cents === null || save.isPending}>Save account</Button>
+        <Button variant="default" size="xs" onClick={onDone}>Cancel</Button>
+      </Group>
       <ErrorText error={save.error} />
     </form>
   );
@@ -36,25 +54,24 @@ function EditAccount({ account, onDone }: { account: Account; onDone: () => void
 function AddAccount({ onDone }: { onDone: () => void }) {
   const invalidate = useInvalidate();
   const [name, setName] = useState('');
-  const [balance, setBalance] = useState('');
+  const [cents, setCents] = useState<number | null>(null);
   const [date, setDate] = useState(todayIso());
-  const cents = parseEurosToCents(balance || '0');
   const create = useMutation({
     mutationFn: (v: Parameters<typeof api.createAccount>[0]) => api.createAccount(v),
-    onSuccess: () => { setName(''); setBalance(''); invalidate('accounts', 'netWorth'); onDone(); },
+    onSuccess: () => { setName(''); setCents(null); invalidate('accounts', 'netWorth'); onDone(); },
   });
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || cents === null) return;
-    create.mutate({ name: name.trim(), bankProfileId: null, openingBalanceCents: cents, openingBalanceDate: date });
+    if (!name.trim()) return;
+    create.mutate({ name: name.trim(), bankProfileId: null, openingBalanceCents: cents ?? 0, openingBalanceDate: date });
   };
   return (
     <div className="add-form">
-      <form onSubmit={submit} className="row">
-        <label>Account name<input aria-label="Account name" value={name} onChange={(e) => setName(e.target.value)} /></label>
-        <label>Opening balance (€)<input aria-label="Opening balance (€)" inputMode="decimal" value={balance} onChange={(e) => setBalance(e.target.value)} /></label>
-        <label>Opening balance date<input aria-label="Opening balance date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
-        <Button type="submit" size="xs" disabled={!name.trim() || cents === null || create.isPending}>Add account</Button>
+      <form onSubmit={submit}>
+        <Group gap="xs" align="end">
+          <AccountFields name={name} setName={setName} cents={cents} setCents={setCents} date={date} setDate={setDate} />
+          <Button type="submit" variant="gradient" size="xs" disabled={!name.trim() || create.isPending}>Add account</Button>
+        </Group>
       </form>
       <ErrorText error={create.error} />
     </div>

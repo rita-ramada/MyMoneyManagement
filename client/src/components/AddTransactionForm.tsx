@@ -1,9 +1,12 @@
 import type { Account, Category, Transaction } from '@mmm/shared/src/types';
+import { Button, Group, Radio, Select, SimpleGrid, Stack, TextInput } from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api } from '../api';
-import { parseEurosToCents, todayIso } from '../format';
-import CategorySelect from './CategorySelect';
+import { todayIso } from '../format';
+import { categoryOptions } from '../ui/categoryOptions';
+import { ErrorText } from '../ui/ErrorText';
+import { DateField, EuroInput } from '../ui/fields';
 
 interface Props {
   accounts: Account[];
@@ -13,15 +16,11 @@ interface Props {
   onCancel?: () => void;
 }
 
-function centsToInput(cents: number): string {
-  return (Math.abs(cents) / 100).toFixed(2).replace('.', ',');
-}
-
 export default function AddTransactionForm({ accounts, categories, initial, onSaved, onCancel }: Props) {
   const [accountId, setAccountId] = useState<number>(initial?.accountId ?? accounts[0]?.id ?? 0);
   const [date, setDate] = useState(initial?.date ?? todayIso());
   const [description, setDescription] = useState(initial?.description ?? '');
-  const [amount, setAmount] = useState(initial ? centsToInput(initial.amountCents) : '');
+  const [amount, setAmount] = useState<number | null>(initial ? Math.abs(initial.amountCents) : null);
   const [isIncome, setIsIncome] = useState(initial ? initial.amountCents > 0 : false);
   const [categoryId, setCategoryId] = useState<number | null>(initial?.categoryId ?? null);
   // Once the user picks a category (or we're editing one), suggestions never override it.
@@ -38,8 +37,7 @@ export default function AddTransactionForm({ accounts, categories, initial, onSa
     return () => { live = false; clearTimeout(t); };
   }, [description]);
 
-  const parsed = parseEurosToCents(amount);
-  const cents = parsed === null || parsed <= 0 ? null : isIncome ? parsed : -parsed;
+  const cents = !amount ? null : isIncome ? amount : -amount;
   const valid = description.trim() !== '' && cents !== null && accountId > 0;
 
   const save = useMutation({
@@ -57,38 +55,43 @@ export default function AddTransactionForm({ accounts, categories, initial, onSa
 
   return (
     <form onSubmit={submit}>
-      <div className="row">
-        <label>
-          Account
-          <select aria-label="Account" value={accountId} disabled={!!initial} onChange={(e) => setAccountId(Number(e.target.value))}>
-            {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-          </select>
-        </label>
-        <label>Date<input aria-label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
-      </div>
-      <div className="row">
-        <label style={{ flex: 1 }}>Description<input aria-label="Description" value={description} onChange={(e) => setDescription(e.target.value)} /></label>
-        <label>Amount (€)<input aria-label="Amount (€)" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
-      </div>
-      <div className="row" role="radiogroup" aria-label="Type">
-        <label className="row"><input type="radio" name="kind" aria-label="Expense" checked={!isIncome} onChange={() => setIsIncome(false)} />Expense</label>
-        <label className="row"><input type="radio" name="kind" aria-label="Income" checked={isIncome} onChange={() => setIsIncome(true)} />Income</label>
-        <label>
-          Category
-          <CategorySelect
-            id="tx-category"
-            label="Category"
-            value={categoryId}
-            categories={categories}
-            onChange={(id) => { userPicked.current = true; setCategoryId(id); }}
+      <Stack gap="sm">
+        <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
+          <Select
+            label="Account"
+            required
+            allowDeselect={false}
+            disabled={!!initial}
+            data={accounts.map((a) => ({ value: String(a.id), label: a.name }))}
+            value={accountId ? String(accountId) : null}
+            onChange={(v) => { if (v) setAccountId(Number(v)); }}
           />
-        </label>
-      </div>
-      {save.error && <p className="error" role="alert">{(save.error as Error).message}</p>}
-      <div className="row">
-        <button type="submit" disabled={!valid || save.isPending}>Save transaction</button>
-        {onCancel && <button type="button" onClick={onCancel}>Cancel</button>}
-      </div>
+          <DateField label="Date" required value={date} onChange={setDate} />
+        </SimpleGrid>
+        <TextInput label="Description" required value={description} onChange={(e) => setDescription(e.currentTarget.value)} />
+        <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
+          <EuroInput label="Amount (€)" required cents={amount} onChange={setAmount} />
+          <Select
+            label="Category"
+            searchable
+            allowDeselect={false}
+            data={[{ value: '', label: 'Uncategorized' }, ...categoryOptions(categories)]}
+            value={categoryId === null ? '' : String(categoryId)}
+            onChange={(v) => { userPicked.current = true; setCategoryId(v ? Number(v) : null); }}
+          />
+        </SimpleGrid>
+        <Radio.Group label="Type" value={isIncome ? 'income' : 'expense'} onChange={(v) => setIsIncome(v === 'income')}>
+          <Group mt={6}>
+            <Radio value="expense" label="Expense" />
+            <Radio value="income" label="Income" />
+          </Group>
+        </Radio.Group>
+        <ErrorText error={save.error} />
+        <Group justify="flex-end">
+          {onCancel && <Button variant="default" onClick={onCancel}>Cancel</Button>}
+          <Button type="submit" variant="gradient" disabled={!valid || save.isPending}>Save transaction</Button>
+        </Group>
+      </Stack>
     </form>
   );
 }

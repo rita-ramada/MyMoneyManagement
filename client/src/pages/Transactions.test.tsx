@@ -160,7 +160,7 @@ describe('Transactions — add and edit form', () => {
     await screen.findByText('Mindpoint');
     await userEvent.click(screen.getByRole('button', { name: 'Add transaction' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add transaction' });
-    expect(within(dialog).getByLabelText('Description')).toHaveValue('');
+    expect(within(dialog).getByRole('textbox', { name: 'Description' })).toHaveValue('');
   });
 
   test('editing a row opens the modal with that row', async () => {
@@ -169,7 +169,7 @@ describe('Transactions — add and edit form', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
     await userEvent.click(screen.getByRole('button', { name: 'Edit Mindpoint' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit transaction' });
-    expect(within(dialog).getByLabelText('Description')).toHaveValue('Mindpoint');
+    expect(within(dialog).getByRole('textbox', { name: 'Description' })).toHaveValue('Mindpoint');
   });
 });
 

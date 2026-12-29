@@ -6,6 +6,7 @@ import {
 } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
+import { PHONE_QUERY } from './breakpoints';
 
 export interface NavItem { to: string; label: string; icon: Icon }
 
@@ -71,7 +72,7 @@ function MoreMenu() {
 }
 
 export function AppLayout({ children }: { children: ReactNode }) {
-  const isPhone = useMediaQuery('(max-width: 48em)') ?? false;
+  const isPhone = useMediaQuery(PHONE_QUERY) ?? false;
   return (
     <AppShell
       navbar={{ width: 72, breakpoint: 'sm', collapsed: { mobile: true } }}

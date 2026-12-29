@@ -67,6 +67,13 @@ describe('Home — net worth', () => {
     expect(screen.getByTestId('sparkline')).toBeInTheDocument();
   });
 
+  test('the card is a link whose name includes the amounts', async () => {
+    renderHome();
+    const card = await screen.findByRole('link', { name: /Net worth/ });
+    expect(card).toHaveAttribute('href', '/net-worth');
+    expect(card).toHaveAccessibleName(/18\D?529,00/);
+  });
+
   test('one month: no badge, no sparkline, explains the trend', async () => {
     m.netWorth.mockResolvedValue([point('2026-11', 1852900)]);
     renderHome();
@@ -117,6 +124,9 @@ describe('Home — this month', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Show August 2026 instead' }));
     await waitFor(() => expect(m.spendingReport).toHaveBeenCalledWith('2026-08', undefined));
     expect(await screen.findByText('August 2026')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: '← Back to November 2026' }));
+    expect(await screen.findByText('No transactions in November 2026 yet.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Back to/ })).toBeNull();
   });
 });
 

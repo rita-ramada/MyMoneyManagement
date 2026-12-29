@@ -54,6 +54,16 @@ describe('NotificationsBell', () => {
     expect(await screen.findByText('TX PAGE')).toBeInTheDocument();
   });
 
+  test('the button itself says it opens a popup, and whether it is open', async () => {
+    m.listTransactions.mockResolvedValue(page([]));
+    renderBell();
+    const bell = screen.getByRole('button', { name: 'Notifications' });
+    expect(bell).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(bell).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(bell);
+    expect(bell).toHaveAttribute('aria-expanded', 'true');
+  });
+
   test('nothing to report → no badge and "All caught up"', async () => {
     m.listTransactions.mockImplementation(async (f: { categoryId?: unknown }) =>
       f.categoryId === 'none' ? page([]) : page([tx({ origin: 'import', date: isoDaysAgo(2) })]));

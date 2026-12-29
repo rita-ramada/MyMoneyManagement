@@ -3,6 +3,7 @@ import { useMediaQuery } from '@mantine/hooks';
 import { IconBuildingBank, IconDatabase, IconFileSpreadsheet, IconShieldLock, IconTags, IconWand, type Icon } from '@tabler/icons-react';
 import type { ComponentType } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { PHONE_QUERY } from '../ui/breakpoints';
 import { PageHeader } from '../ui/PageHeader';
 import { Accounts } from './settings/Accounts';
 import { AiAndPrivacy } from './settings/AiAndPrivacy';
@@ -24,7 +25,7 @@ export default function Settings() {
   // In the URL, so reload and the back button return to the same section.
   const [params, setParams] = useSearchParams();
   const current = SECTIONS.find((s) => s.id === params.get('section')) ?? SECTIONS[0];
-  const isPhone = useMediaQuery('(max-width: 48em)', false, { getInitialValueInEffect: false });
+  const isPhone = useMediaQuery(PHONE_QUERY, false, { getInitialValueInEffect: false });
   return (
     <div className="page">
       <PageHeader title="Settings" />

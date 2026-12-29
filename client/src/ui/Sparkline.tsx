@@ -4,7 +4,7 @@ const W = 300;
 const H = 60;
 
 /** Small trend line scaled to its own min/max. Nothing for fewer than 2 points. */
-export function Sparkline({ values, color = '#fff' }: Props) {
+export function Sparkline({ values, color = 'var(--mm-on-hero)' }: Props) {
   if (values.length < 2) return null;
   const min = Math.min(...values);
   const max = Math.max(...values);

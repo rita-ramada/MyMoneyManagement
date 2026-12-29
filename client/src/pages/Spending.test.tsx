@@ -2,7 +2,8 @@ import type { SpendingSummary } from '@mmm/shared/src/types';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { renderWithProviders } from '../test-utils';
+import { useLocation } from 'react-router-dom';
+import { pickOption, renderWithProviders } from '../test-utils';
 import { api } from '../api';
 import { formatEuros } from '../format';
 import { categoryColor } from '../ui/categoryColor';
@@ -28,8 +29,8 @@ const report = (p: Partial<SpendingSummary> = {}): SpendingSummary => ({
   ...p,
 });
 
-function renderPage() {
-  return renderWithProviders(<Spending />);
+function renderPage(route = '/spending') {
+  return renderWithProviders(<Spending />, { route });
 }
 
 beforeEach(() => {
@@ -126,5 +127,31 @@ describe('Spending dashboard', () => {
     const p = (month: string, expenseCents: number) => ({ month, incomeCents: 0, expenseCents, netCents: -expenseCents });
     expect(sinceFirstData([p('2026-08', 0), p('2026-09', 5), p('2026-10', 0), p('2026-11', 7)]).map((x) => x.month))
       .toEqual(['2026-09', '2026-10', '2026-11']);
+  });
+});
+
+describe('month and account in the address', () => {
+  const Address = () => <output data-testid="address">{useLocation().search}</output>;
+  beforeEach(() => {
+    m.spendingReport.mockResolvedValue(report());
+    m.listAccounts.mockResolvedValue([{ id: 2, name: 'Savings', bankProfileId: null, openingBalanceCents: 0, openingBalanceDate: '2026-01-01' }]);
+  });
+
+  test('are read from it, so Back and reload restore them', async () => {
+    renderPage('/spending?month=2026-08&accountId=2');
+    await waitFor(() => expect(m.spendingReport).toHaveBeenCalledWith('2026-08', 2));
+    await waitFor(() => expect(screen.getByLabelText('Account', { selector: 'input' })).toHaveValue('Savings'));
+  });
+
+  test('are written to it when picked, keeping each other', async () => {
+    renderWithProviders(<><Spending /><Address /></>, { route: '/spending?month=2026-08' });
+    await screen.findByTestId('tile-expenses');
+    await pickOption('Account', 'Savings');
+    expect(screen.getByTestId('address')).toHaveTextContent('?month=2026-08&accountId=2');
+  });
+
+  test('nonsense in it is ignored', async () => {
+    renderPage('/spending?month=soon&accountId=x');
+    await waitFor(() => expect(m.spendingReport).toHaveBeenCalledWith(undefined, undefined));
   });
 });

@@ -57,3 +57,30 @@ describe('index.html before the app loads', () => {
     expect(document.documentElement).not.toHaveAttribute('data-mantine-color-scheme');
   });
 });
+
+describe('text contrast (WCAG AA, 4.5:1)', () => {
+  const luminance = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a: string, b: string) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  const schemes: Record<'light' | 'dark', Record<string, string>> = cssVariablesResolver(DEFAULT_THEME);
+  const pairs = [
+    ...['--mm-text', '--mm-muted', '--mm-pos', '--mm-neg', '--mm-accent-text', '--mantine-color-placeholder']
+      .flatMap((text) => ['--mm-card', '--mm-body'].map((on) => [text, on])),
+    ['--mm-accent-text', '--mm-accent-soft'],
+    ['--mm-warn-text', '--mm-warn-bg'],
+  ];
+  test('white on the red buttons, and while hovered', () => {
+    for (const red of ['--mantine-color-red-filled', '--mantine-color-red-filled-hover']) {
+      expect(contrast(schemes.light[red], '#ffffff')).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+  test.each((['light', 'dark'] as const).flatMap((s) => pairs.map(([text, on]) => [s, text, on] as const)))('%s: %s on %s', (s, text, on) => {
+    expect(contrast(schemes[s][text], schemes[s][on])).toBeGreaterThanOrEqual(4.5);
+  });
+});

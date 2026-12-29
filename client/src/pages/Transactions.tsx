@@ -1,7 +1,7 @@
 import type { Transaction } from '@mmm/shared/src/types';
 import { Button, Card, Skeleton } from '@mantine/core';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, exportUrls, type TransactionFilter } from '../api';
 import AddTransactionForm from '../components/AddTransactionForm';
@@ -69,17 +69,21 @@ export default function Transactions() {
     next.delete('page'); // a new filter starts on page 1
     setParams(next, { replace: true });
   };
+  const list = useRef<HTMLDivElement>(null);
+  const toListTop = () => list.current?.scrollIntoView({ block: 'start' });
   // Page changes push history entries, so back/forward walks through pages.
   const setPage = (page: number) => {
     const next = new URLSearchParams(params);
     if (page > 1) next.set('page', String(page)); else next.delete('page');
     setParams(next);
+    toListTop();
   };
   const setPageSize = (size: PageSize) => {
     const next = new URLSearchParams(params);
     if (size !== DEFAULT_PAGE_SIZE) next.set('size', String(size)); else next.delete('size');
     next.delete('page');
     setParams(next);
+    toListTop();
   };
 
   const actions = (
@@ -115,7 +119,7 @@ export default function Transactions() {
       {ruleDraft && categories.data && <RuleModal draft={ruleDraft} categories={categories.data} onClose={() => setRuleDraft(null)} />}
 
       <ErrorText error={txs.error ?? recategorize.error ?? remove.error} />
-      <Card p={0}>
+      <Card p={0} ref={list} style={{ scrollMarginTop: 16 }}>
         {txs.isLoading && <Skeleton height={240} />}
         {/* total, not rows: an emptied last page is stepping back, not "no matches" */}
         {txs.data?.total === 0 && <EmptyState message="No transactions match these filters." />}

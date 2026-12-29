@@ -33,21 +33,22 @@ export const theme = createTheme({
   },
 });
 
+/** Text colors keep 4.5:1 on the card and the page in both schemes (checked in theme.test.tsx). */
 const light = {
   '--mm-body': '#f5f6fb',
   '--mm-hover': '#f5f6fb',
   '--mm-card': '#ffffff',
   '--mm-border': '#e7e9f3',
   '--mm-text': '#151a2d',
-  '--mm-muted': '#6b7190',
-  '--mm-pos': '#16a34a',
-  '--mm-neg': '#dc2626',
+  '--mm-muted': '#646a88',
+  '--mm-pos': '#15803d',
+  '--mm-neg': '#d02020',
   '--mm-warn-bg': '#fff7e6',
   '--mm-warn-border': '#fde3a7',
   '--mm-warn-text': '#9a5b00',
   '--mm-hero': 'radial-gradient(120% 140% at 0% 0%, #8b6dff 0%, #5b5cf0 50%, #3b82f6 100%)',
   '--mm-accent-soft': '#efebff',
-  '--mm-accent-text': '#6d4cff',
+  '--mm-accent-text': '#5b3ce0',
 };
 
 const dark: typeof light = {
@@ -80,6 +81,11 @@ const mantineSurface = (v: typeof light) => ({
   '--mantine-color-body': v['--mm-body'],
   '--mantine-color-text': v['--mm-text'],
   '--mantine-color-dimmed': v['--mm-muted'],
+  '--mantine-color-placeholder': v['--mm-muted'],
+  '--mantine-color-error': v['--mm-neg'],
+  '--mantine-color-violet-light-color': v['--mm-accent-text'],
+  '--mantine-color-red-light-color': v['--mm-neg'],
+  '--mantine-color-gray-light-color': v['--mm-muted'],
   '--mantine-color-default': v['--mm-card'],
   '--mantine-color-disabled': v['--mm-hover'],
   '--mantine-color-disabled-border': v['--mm-border'],
@@ -89,7 +95,8 @@ const mantineSurface = (v: typeof light) => ({
 
 export const cssVariablesResolver: CSSVariablesResolver = () => ({
   variables: shared,
-  light: { ...light, ...mantineSurface(light) },
+  // Mantine's light red is too pale behind white text; its dark one is fine.
+  light: { ...light, ...mantineSurface(light), '--mantine-color-red-filled': '#d02020', '--mantine-color-red-filled-hover': '#b81c1c' },
   dark: { ...dark, ...mantineSurface(dark) },
 });
 

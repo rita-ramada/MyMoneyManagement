@@ -28,7 +28,7 @@ th:not([class*="mantine-"]), .mantine-Table-th { font-size: 0.8rem; color: var(-
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .table-wrap { overflow-x: auto; }
 .badge { font-size: 0.75rem; padding: 2px 6px; border-radius: 999px; border: 1px solid var(--mm-border); color: var(--mm-muted); }
-tr.dim td { opacity: 0.55; }
+tr.dim td { color: var(--mm-muted); }
 
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 16px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 16px; }

@@ -62,7 +62,7 @@ function RowActions({ t, onEdit, onCreateRule, onDelete }: Pick<Props, 'onEdit' 
   );
 }
 
-const ManualBadge = () => <Badge size="xs" variant="light" color="gray" style={{ flex: 'none' }}>manual</Badge>;
+const ManualBadge = () => <Badge size="sm" fz={11} variant="light" color="gray" style={{ flex: 'none' }}>manual</Badge>;
 
 /** Two lines per row, so the amount and the category are visible without scrolling sideways. */
 function PhoneList({ rows, accounts, categories, editing, ...on }: Props) {

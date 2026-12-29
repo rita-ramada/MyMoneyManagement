@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { api, AppNotRunningError } from './api';
@@ -79,9 +79,35 @@ describe('Transactions', () => {
     await press('Edit');
     await press('Delete CORNER BAKERY');
     await confirmIn(/^Delete "CORNER/, 'Delete');
-    expect(await screen.findByRole('alert')).toHaveTextContent("Not deleted: the app isn't running");
+    expect(await screen.findByRole('alert')).toHaveTextContent("CORNER BAKERY not deleted: the app isn't running");
     await pickOption('Category for CORNER BAKERY', 'Eating Out');
     await toast('Category saved');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+  test('a failed category change is still reported when another row is saved meanwhile', async () => {
+    let failFirst!: (e: Error) => void;
+    m.listTransactions.mockResolvedValue({ rows: [tx, { ...tx, id: 12, description: 'GYM' }], total: 2 });
+    m.updateTransaction.mockImplementation((id: number) => (id === 11 ? new Promise((_r, no) => { failFirst = no; }) : Promise.resolve({})));
+    await press('Add transaction');
+    await user.type(await screen.findByRole('textbox', { name: 'Description' }), 'x');
+    await user.type(screen.getByRole('textbox', { name: 'Amount (€)' }), '1');
+    await press('Save transaction'); // reloads the list, now with two rows
+    await screen.findByText('GYM');
+    await press('Edit');
+    await pickOption('Category for CORNER BAKERY', 'Eating Out');
+    await pickOption('Category for GYM', 'Eating Out');
+    await toast('Category saved');
+    failFirst(stopped());
+    expect(await screen.findByRole('alert')).toHaveTextContent('Category of CORNER BAKERY not saved');
+  });
+  test('a failed category change is forgotten once the row is saved in its form', async () => {
+    m.updateTransaction.mockRejectedValueOnce(stopped());
+    await press('Edit');
+    await pickOption('Category for CORNER BAKERY', 'Eating Out');
+    await screen.findByRole('alert');
+    await press('Edit CORNER BAKERY');
+    await press('Save transaction');
+    await toast('Transaction saved');
     expect(screen.queryByRole('alert')).toBeNull();
   });
   test('a save that fails keeps the form and what was typed', async () => {
@@ -143,6 +169,12 @@ describe('Investments', () => {
     m.listValuations.mockRejectedValue(stopped());
     await press('Manage');
     await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(2));
+    m.listContributions.mockResolvedValue([]);
+    m.listValuations.mockResolvedValue([]);
+    screen.getAllByRole('button', { name: 'Try again' })[0].focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(screen.getByRole('dialog', { name: /^Edit/ })).toContainElement(document.activeElement as HTMLElement);
   });
 });
 
@@ -220,6 +252,16 @@ describe('with the app stopped', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  test('Try again keeps the keyboard where it is when it fails again', async () => {
+    m.netWorth.mockImplementation(() => new Promise((_r, no) => { setTimeout(() => no(stopped()), 60); }));
+    open('/net-worth');
+    (await screen.findByRole('button', { name: 'Try again' })).focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(m.netWorth).toHaveBeenCalledTimes(2));
+    expect(document.body).not.toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Try again' })).toHaveFocus());
+  });
+
   test.each(['/spending', '/transactions', '/investments', '/net-worth', '/import', '/settings'])('%s offers to try again', async (route) => {
     open(route);
     expect(await screen.findByRole('alert')).toHaveTextContent("The app isn't running");
@@ -232,4 +274,15 @@ test('Transactions says so when only the categories fail: names would be missing
   m.listCategories.mockRejectedValue(stopped());
   open('/transactions');
   expect(await screen.findByRole('alert')).toBeInTheDocument();
+});
+
+test('Home keeps the last net worth when a refresh fails, and says it failed', async () => {
+  m.netWorth.mockResolvedValue([{ month: '2026-08', bankCents: 5000, investmentsCents: 0, totalCents: 5000 }]);
+  const { queryClient } = open('/');
+  await screen.findByText('Recent');
+  await screen.findByRole('link', { name: /Net worth.*50,00/s });
+  m.netWorth.mockRejectedValue(stopped());
+  await act(() => queryClient.invalidateQueries({ queryKey: ['netWorth'] }));
+  expect(await screen.findByRole('alert')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /Net worth.*50,00/s })).toBeInTheDocument();
 });

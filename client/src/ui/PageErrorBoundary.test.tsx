@@ -54,11 +54,12 @@ test('a page file that gets no answer: the app is not running', async () => {
   vi.spyOn(api, 'health').mockRejectedValue(new AppNotRunningError());
   open(missingFile);
   expect(await screen.findByText("The app isn't running")).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(await screen.findByText(/^Still no answer\./)).toBeInTheDocument();
 });
 
-test('a page file that is gone while the app runs: it was updated', async () => {
+test('a page file that is gone while the app runs: it needs a reload', async () => {
   vi.spyOn(api, 'health').mockResolvedValue({ ok: true });
   open(missingFile);
-  expect(await screen.findByText('The app was updated')).toBeInTheDocument();
+  expect(await screen.findByText('This page needs a reload')).toBeInTheDocument();
 });

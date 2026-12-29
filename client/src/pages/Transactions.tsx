@@ -61,9 +61,13 @@ export default function Transactions() {
   }, [stepBackTo, params, setParams]);
 
   const changed = () => invalidate('transactions', 'spending', 'netWorth', 'rules');
+  // Kept per row: a mutation only remembers its last call, so another row saved meanwhile would hide a failure.
+  const [failure, setFailure] = useState<{ id: number; what: string; error: unknown } | null>(null);
+  const forget = (id: number) => setFailure((f) => (f?.id === id ? null : f));
   const recategorize = useMutation({
     mutationFn: ({ t, categoryId }: { t: Transaction; categoryId: number | null }) => api.updateTransaction(t.id, { categoryId }),
-    onMutate: (): void => remove.reset(),
+    onMutate: ({ t }) => forget(t.id),
+    onError: (error, { t }) => setFailure({ id: t.id, what: `Category of ${t.description} not saved`, error }),
     onSuccess: (_saved, { t, categoryId }) => {
       changed();
       showDone('Category saved', `${t.description}: ${categories.data?.find((c) => c.id === categoryId)?.name ?? 'Uncategorized'}`);
@@ -71,7 +75,8 @@ export default function Transactions() {
   });
   const remove = useMutation({
     mutationFn: (t: Transaction) => api.deleteTransaction(t.id),
-    onMutate: (): void => recategorize.reset(),
+    onMutate: (t) => forget(t.id),
+    onError: (error, t) => setFailure({ id: t.id, what: `${t.description} not deleted`, error }),
     onSuccess: (_nothing, t) => { changed(); showDone('Transaction deleted', summary(t)); },
   });
 
@@ -123,7 +128,7 @@ export default function Transactions() {
             accounts={accounts.data}
             categories={categories.data}
             initial={form === 'new' ? undefined : form}
-            onSaved={(t) => { setForm(null); changed(); showDone('Transaction saved', summary(t)); }}
+            onSaved={(t) => { if (form !== 'new') forget(form.id); setForm(null); changed(); showDone('Transaction saved', summary(t)); }}
           />
         )}
       </FormDialog>
@@ -131,8 +136,7 @@ export default function Transactions() {
       {ruleDraft && categories.data && <RuleModal draft={ruleDraft} categories={categories.data} onClose={() => setRuleDraft(null)} />}
 
       <ErrorText error={txs.error ?? accounts.error ?? categories.error} retry />
-      <ErrorText error={recategorize.error} failed="Category not saved" />
-      <ErrorText error={remove.error} failed="Not deleted" />
+      <ErrorText error={failure?.error} failed={failure?.what} />
       <Card p={0} ref={list} style={{ scrollMarginTop: 16 }}>
         {txs.isLoading && <Skeleton height={240} />}
         {/* total, not rows: an emptied last page is stepping back, not "no matches" */}

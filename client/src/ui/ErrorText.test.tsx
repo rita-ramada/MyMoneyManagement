@@ -57,6 +57,21 @@ test('Try again reloads everything that failed, and leaves focus on the page', a
   await waitFor(() => expect(screen.getByRole('main')).toHaveFocus());
 });
 
+test('Try again leaves focus alone when the user has moved on', async () => {
+  let finish!: (v: string) => void;
+  const q = vi.fn().mockRejectedValueOnce(new AppNotRunningError()).mockReturnValue(new Promise((r) => { finish = r; }));
+  function Page() {
+    const r = useQuery({ queryKey: ['a'], queryFn: q });
+    return <><button type="button">ELSEWHERE</button><main id="content" tabIndex={-1}><ErrorText error={r.error} retry />{r.data as string}</main></>;
+  }
+  renderWithProviders(<Page />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+  await userEvent.click(screen.getByRole('button', { name: 'ELSEWHERE' }));
+  finish('DONE');
+  await screen.findByText('DONE');
+  expect(screen.getByRole('button', { name: 'ELSEWHERE' })).toHaveFocus();
+});
+
 test('Try again can run something else', async () => {
   const again = vi.fn();
   renderWithProviders(<ErrorText error={new AppNotRunningError()} retry={again} />);

@@ -12,27 +12,28 @@ const reload = () => window.location.reload();
 /** What browsers say when a page's file can't be fetched (Chrome and Edge, Firefox, Safari). */
 const isMissingFile = (e: Error) => /dynamically imported module|importing a module script failed|unable to preload/i.test(e.message);
 
-/** Page files come from the app itself, so ask it: no answer means it is stopped, otherwise a new build renamed them. */
+/** Page files come from the app itself, so ask it: no answer means it is stopped, otherwise the page's file has to be asked for afresh. */
 function MissingFile() {
-  const [state, setState] = useState<'asking' | 'stopped' | 'updated'>('asking');
-  const ask = useCallback(() => api.health().then(() => 'updated' as const, () => 'stopped' as const), []);
+  const [state, setState] = useState<'asking' | 'stopped' | 'running'>('asking');
+  const [tried, setTried] = useState(false);
+  const ask = useCallback(() => api.health().then(() => 'running' as const, () => 'stopped' as const), []);
   useEffect(() => {
     let live = true;
     void ask().then((s) => { if (live) setState(s); });
     return () => { live = false; };
   }, [ask]);
   if (state === 'asking') return <Skeleton height={320} radius="lg" />;
-  if (state === 'updated') {
+  if (state === 'running') {
     return (
-      <PageMessage role="alert" icon={IconRefresh} title="The app was updated" text="Reload to use the new version.">
+      <PageMessage role="alert" icon={IconRefresh} title="This page needs a reload" text="The app was updated or restarted since you opened it.">
         <Button variant="gradient" onClick={reload}>Reload</Button>
       </PageMessage>
     );
   }
   return (
-    <PageMessage role="alert" icon={IconPlugConnectedX} title="The app isn't running" text="Open start.bat again and keep its window open, then try again.">
+    <PageMessage role="alert" icon={IconPlugConnectedX} title="The app isn't running" text={`${tried ? 'Still no answer. ' : ''}Open start.bat again and keep its window open, then try again.`}>
       {/* Reloading while it is still stopped would swap this message for the browser's own error page. */}
-      <Button variant="gradient" onClick={() => void ask().then((s) => { if (s === 'updated') reload(); })}>Try again</Button>
+      <Button variant="gradient" onClick={() => void ask().then((s) => { if (s === 'running') reload(); else setTried(true); })}>Try again</Button>
     </PageMessage>
   );
 }

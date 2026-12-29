@@ -30,7 +30,12 @@ function NetWorthCard() {
   if (series.length === 0) {
     return <Card><EmptyState message="Add an account with an opening balance in Settings to start." /></Card>;
   }
-  return <NetWorthHero series={series} trend to="/net-worth" />;
+  return (
+    <div>
+      <ErrorText error={q.error} retry />
+      <NetWorthHero series={series} trend to="/net-worth" />
+    </div>
+  );
 }
 
 function Figure({ label, cents }: { label: string; cents: number }) {

@@ -1,7 +1,7 @@
 import { Button, Group, Text } from '@mantine/core';
 import { IconAlertCircle, IconPlugConnectedX, IconRefresh } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { ApiError, AppNotRunningError } from '../api';
 
 interface Props {
@@ -14,21 +14,36 @@ interface Props {
   failed?: string;
 }
 
+/** Where focus went when a pressed "Try again" disappeared, so that a new one can take it back. */
+let waiting: HTMLElement | null = null;
+
 function RetryButton({ retry }: { retry: true | (() => void) }) {
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
-  const failedOnes = { type: 'active' as const, predicate: (q: { state: { status: string } }) => q.state.status === 'error' };
+  const button = useRef<HTMLButtonElement>(null);
+  // The message goes away while the page tries again, and this button with it. Keep focus nearby:
+  // in the dialog or the page, and back on the button if the new try fails too.
+  useLayoutEffect(() => {
+    const self = button.current;
+    if (waiting && document.activeElement === waiting) self?.focus({ preventScroll: true });
+    waiting = null;
+    return () => {
+      if (!self || document.activeElement !== self) return;
+      waiting = self.closest<HTMLElement>('[role="dialog"]') ?? document.getElementById('content');
+      waiting?.focus({ preventScroll: true });
+    };
+  }, []);
   const press = async () => {
+    if (busy) return;
     if (retry !== true) { retry(); return; }
     setBusy(true);
-    await qc.refetchQueries(failedOnes);
+    await qc.refetchQueries({ type: 'active', predicate: (q) => q.state.status === 'error' });
     setBusy(false);
-    // When it worked this button goes away, and focus with it.
-    if (qc.getQueryCache().findAll(failedOnes).length === 0) document.getElementById('content')?.focus({ preventScroll: true });
   };
   return (
-    <Button variant="default" size="xs" loading={busy} leftSection={<IconRefresh size={14} />} onClick={() => void press()} style={{ flex: 'none' }}>
-      Try again
+    // Not disabled while busy: a disabled button loses focus.
+    <Button ref={button} variant="default" size="xs" leftSection={<IconRefresh size={14} />} onClick={() => void press()} style={{ flex: 'none' }}>
+      {busy ? 'Trying…' : 'Try again'}
     </Button>
   );
 }

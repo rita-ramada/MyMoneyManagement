@@ -42,8 +42,13 @@ export function Categories() {
   const categories = useQuery({ queryKey: ['categories'], queryFn: api.listCategories });
   const [adding, setAdding] = useState(false);
   const [renaming, setRenaming] = useState<number | null>(null);
+  // Kept per category: a mutation only remembers its last call.
+  const [failure, setFailure] = useState<{ id: number; name: string; error: unknown } | null>(null);
+  const forget = (id: number) => setFailure((f) => (f?.id === id ? null : f));
   const update = useMutation({
     mutationFn: ({ id, ...c }: { id: number; name: string; kind: CategoryKind }) => api.updateCategory(id, c),
+    onMutate: ({ id }) => forget(id),
+    onError: (error, { id, name }) => setFailure({ id, name, error }),
     // Names and kinds feed the reports too.
     onSuccess: (_data, saved) => {
       invalidate('categories', 'spending');
@@ -59,12 +64,12 @@ export function Categories() {
     >
       {adding && <AddCategory onDone={() => setAdding(false)} />}
       <ErrorText error={categories.error} retry />
-      <ErrorText error={update.error} failed="Not saved" />
+      <ErrorText error={failure?.error} failed={`${failure?.name} not saved`} />
       <ul className="list">
         {categories.data?.map((c) => (
           <li key={c.id} className="settings-row">
             {renaming === c.id
-              ? <InlineRename name={c.name} saving={update.isPending} onSave={(name) => update.mutate({ id: c.id, name, kind: c.kind })} onCancel={() => { update.reset(); setRenaming(null); }} />
+              ? <InlineRename name={c.name} saving={update.isPending} onSave={(name) => update.mutate({ id: c.id, name, kind: c.kind })} onCancel={() => { forget(c.id); setRenaming(null); }} />
               : (
                 <>
                   <Group gap={8} wrap="nowrap"><CategoryDot categoryId={c.id} /><Text span size="sm" fw={600}>{c.name}</Text></Group>

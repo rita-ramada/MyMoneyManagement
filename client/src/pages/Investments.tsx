@@ -187,14 +187,14 @@ function ManageHolding({ holding, onDone }: { holding?: Holding; onDone: () => v
     onMutate: (): void => save.reset(),
     onSuccess: () => { changed(); onDone(); showDone('Holding deleted', holding!.name); },
   });
-  // An existing holding closes once its fields count as saved, so only something else left
-  // unsaved here (a typed contribution, or text added while it was saving) keeps it open.
+  // An existing holding closes once its fields count as saved. Text typed while it was saving keeps
+  // the form open; a contribution typed below but not added makes `close` ask first.
   const [justSaved, setJustSaved] = useState(false);
   useEffect(() => {
     if (!justSaved) return;
     setJustSaved(false);
-    close();
-  }, [justSaved, close]);
+    if (!dirty) close();
+  }, [justSaved, dirty, close]);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid) return;

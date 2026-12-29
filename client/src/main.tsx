@@ -8,10 +8,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
-import { reloadOnMissingPage } from './ui/reloadOnMissingPage';
 import { colorSchemeManager, cssVariablesResolver, theme } from './ui/theme';
-
-reloadOnMissingPage(() => window.location.reload());
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false } } });
 

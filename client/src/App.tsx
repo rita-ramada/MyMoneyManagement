@@ -3,6 +3,7 @@ import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { ImportDraftProvider } from './pages/import/ImportDraft';
 import { AppLayout } from './ui/AppLayout';
+import { PageErrorBoundary } from './ui/PageErrorBoundary';
 
 // Loaded when first opened, so only pages with charts bring in the chart library.
 const Home = lazy(() => import('./pages/Home'));
@@ -17,17 +18,19 @@ export default function App() {
   return (
     <ImportDraftProvider>
       <AppLayout>
-        <Suspense fallback={<Skeleton height={320} radius="lg" />}>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/spending" element={<Spending />} />
-            <Route path="/transactions" element={<Transactions />} />
-            <Route path="/import" element={<Import />} />
-            <Route path="/investments" element={<Investments />} />
-            <Route path="/net-worth" element={<NetWorth />} />
-            <Route path="/settings" element={<Settings />} />
-          </Routes>
-        </Suspense>
+        <PageErrorBoundary>
+          <Suspense fallback={<Skeleton height={320} radius="lg" />}>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/spending" element={<Spending />} />
+              <Route path="/transactions" element={<Transactions />} />
+              <Route path="/import" element={<Import />} />
+              <Route path="/investments" element={<Investments />} />
+              <Route path="/net-worth" element={<NetWorth />} />
+              <Route path="/settings" element={<Settings />} />
+            </Routes>
+          </Suspense>
+        </PageErrorBoundary>
       </AppLayout>
     </ImportDraftProvider>
   );

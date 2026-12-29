@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { renderWithProviders } from '../test-utils';
+import { pickOption, renderWithProviders } from '../test-utils';
 import { api } from '../api';
 import Settings from './Settings';
 
@@ -138,8 +138,8 @@ describe('Settings', () => {
   test('rules are searched by merchant (ignoring accents) or category, and deleted one by one', async () => {
     m.listCategories.mockResolvedValue([{ id: 1, name: 'Groceries', kind: 'expense' }, { id: 2, name: 'Eating Out', kind: 'expense' }]);
     m.listRules.mockResolvedValue([
-      { id: 10, merchantKey: 'CONTINENTE LISBOA', categoryId: 1, createdAt: '' },
-      { id: 11, merchantKey: 'CAFE CENTRAL', categoryId: 2, createdAt: '' },
+      { id: 10, matchType: 'exact', merchantKey: 'CONTINENTE LISBOA', categoryId: 1, createdAt: '' },
+      { id: 11, matchType: 'exact', merchantKey: 'CAFE CENTRAL', categoryId: 2, createdAt: '' },
     ]);
     m.deleteRule.mockResolvedValue(undefined);
     renderPage('rules');
@@ -158,6 +158,44 @@ describe('Settings', () => {
     await user.clear(search);
     await user.type(search, 'zzz');
     expect(screen.getByText('No rules match "zzz".')).toBeInTheDocument();
+  });
+
+  test('a rule is added, then applied to the transactions already there', async () => {
+    m.createRule.mockResolvedValue({ id: 5, matchType: 'contains', merchantKey: 'MB WAY', categoryId: 1, createdAt: '', applicable: 12 });
+    m.applyRule.mockResolvedValue({ updated: 12 });
+    renderPage('rules');
+    const user = userEvent.setup();
+    const add = await screen.findByRole('button', { name: '+ Add rule' });
+    await waitFor(() => expect(add).toBeEnabled());
+    await user.click(add);
+    expect(screen.getByRole('button', { name: 'Save rule' })).toBeDisabled();
+    await user.type(screen.getByRole('textbox', { name: 'Text' }), 'mb way');
+    await pickOption('Category', 'Groceries');
+    await user.click(screen.getByRole('button', { name: 'Save rule' }));
+    expect(m.createRule).toHaveBeenCalledWith({ matchType: 'contains', text: 'mb way', categoryId: 1 });
+    expect(await screen.findByText('Apply to 12 existing transactions?')).toBeInTheDocument();
+    expect(m.applyRule).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Apply' }));
+    await waitFor(() => expect(m.applyRule).toHaveBeenCalledWith(5));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  test('a rule is edited; nothing to apply closes the dialog; a refused save says why', async () => {
+    const rule = { id: 5, matchType: 'contains', merchantKey: 'MB WAY', categoryId: 1, createdAt: '' };
+    m.listRules.mockResolvedValue([rule]);
+    m.updateRule.mockRejectedValueOnce(new Error('A rule with that text already exists'));
+    m.updateRule.mockResolvedValueOnce({ ...rule, matchType: 'starts_with', applicable: 0 });
+    renderPage('rules');
+    const user = userEvent.setup();
+    const edit = await screen.findByRole('button', { name: 'Edit rule for MB WAY' });
+    await waitFor(() => expect(edit).toBeEnabled());
+    await user.click(edit);
+    await pickOption('Description', 'starts with');
+    await user.click(screen.getByRole('button', { name: 'Save rule' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('already exists');
+    await user.click(screen.getByRole('button', { name: 'Save rule' }));
+    expect(m.updateRule).toHaveBeenLastCalledWith(5, { matchType: 'starts_with', text: 'MB WAY', categoryId: 1 });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   test('words kept from the AI can be added and removed', async () => {

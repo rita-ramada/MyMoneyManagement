@@ -164,9 +164,77 @@ describe('rules', () => {
   test('list and delete', async () => {
     insertRule('FOO', 2);
     const list = await request(app).get('/api/rules');
-    expect(list.body).toEqual([{ id: 1, merchantKey: 'FOO', categoryId: 2, createdAt: '2026-01-01T00:00:00.000Z' }]);
+    expect(list.body).toEqual([{ id: 1, matchType: 'exact', merchantKey: 'FOO', categoryId: 2, createdAt: '2026-01-01T00:00:00.000Z' }]);
     expect((await request(app).delete('/api/rules/1')).status).toBe(204);
     expect((await request(app).delete('/api/rules/1')).status).toBe(404);
+  });
+
+  const mbway = { matchType: 'contains', text: 'mb way', categoryId: 15 };
+  const post = (body: object) => request(app).post('/api/rules').send(body);
+  const insertTx = (key: string, categoryId: number | null, source: string) => {
+    db.prepare("INSERT OR IGNORE INTO accounts (id, name, opening_balance_date) VALUES (1, 'Main', '2026-01-01')").run();
+    return Number(db.prepare(`INSERT INTO transactions (account_id, date, description, merchant_key, amount_cents, category_id,
+      category_source, origin, dedupe_hash) VALUES (1, '2026-03-01', ?, ?, -100, ?, ?, 'manual', ?)`)
+      .run(key, key, categoryId, source, key).lastInsertRowid);
+  };
+  const stored = (id: number) =>
+    db.prepare('SELECT category_id AS c, category_source AS s FROM transactions WHERE id = ?').get(id);
+
+  test('a contains rule is stored cleaned up and used for suggestions', async () => {
+    const res = await post({ ...mbway, text: ' Mb  Wáy 12345 ' });
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ id: 1, matchType: 'contains', merchantKey: 'MB WAY', categoryId: 15, applicable: 0 });
+    const s = await request(app).get('/api/rules/suggest').query({ description: 'TRF. MB WAY DE ALGUEM' });
+    expect(s.body).toEqual({ categoryId: 15 });
+  });
+
+  test('rejects bad rules', async () => {
+    await post(mbway);
+    const errors = await Promise.all([
+      post(mbway), // already there
+      post({ ...mbway, text: '12345' }), // nothing left to match
+      post({ ...mbway, text: 'A' }),
+      post({ ...mbway, categoryId: 999 }),
+      post({ ...mbway, matchType: 'exact' }),
+      post({ ...mbway, matchType: 'regex' }),
+    ]);
+    expect(errors.map((r) => r.status)).toEqual([400, 400, 400, 400, 400, 400]);
+    expect(errors[0].body.error).toBe('A rule with that text already exists');
+    // The same text with another match type is a different rule.
+    expect((await post({ ...mbway, matchType: 'starts_with' })).status).toBe(201);
+  });
+
+  test('counts and applies to stored rows, leaving manual and exact-rule rows alone', async () => {
+    insertRule('MB WAY LANDLORD', 2);
+    const open = insertTx('MB WAY A', null, 'none');
+    const ai = insertTx('MB WAY B', 1, 'ai');
+    const manual = insertTx('MB WAY C', 1, 'manual');
+    const learned = insertTx('MB WAY LANDLORD', 2, 'rule');
+    insertTx('MB WAY D', 15, 'ai'); // already right
+    insertTx('SHOP', null, 'none');
+    const rule = (await post(mbway)).body;
+    expect(rule.applicable).toBe(2);
+    expect(stored(open)).toEqual({ c: null, s: 'none' }); // saving alone changes nothing
+    expect((await request(app).post(`/api/rules/${rule.id}/apply`)).body).toEqual({ updated: 2 });
+    expect(stored(open)).toEqual({ c: 15, s: 'rule' });
+    expect(stored(ai)).toEqual({ c: 15, s: 'rule' });
+    expect(stored(manual)).toEqual({ c: 1, s: 'manual' });
+    expect(stored(learned)).toEqual({ c: 2, s: 'rule' });
+    expect((await request(app).post(`/api/rules/${rule.id}/apply`)).body).toEqual({ updated: 0 });
+    expect((await request(app).post('/api/rules/99/apply')).status).toBe(404);
+  });
+
+  test('edit changes text, type and category; a learned rule keeps its text or becomes a pattern', async () => {
+    insertRule('POS 7', 2); // stored text that cleaning would change
+    const put = (body: object, id = 1) => request(app).put(`/api/rules/${id}`).send(body);
+    expect((await put({ matchType: 'exact', text: 'POS 7', categoryId: 3 })).body)
+      .toMatchObject({ matchType: 'exact', merchantKey: 'POS 7', categoryId: 3 });
+    expect((await put({ matchType: 'contains', text: 'shop', categoryId: 3 })).body)
+      .toMatchObject({ matchType: 'contains', merchantKey: 'SHOP' });
+    expect((await put({ matchType: 'exact', text: 'shop', categoryId: 3 })).status).toBe(400);
+    await post(mbway);
+    expect((await put(mbway)).status).toBe(400); // duplicate
+    expect((await put(mbway, 99)).status).toBe(404);
   });
 });
 

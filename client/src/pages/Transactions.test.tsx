@@ -125,6 +125,19 @@ describe('Transactions — edit mode', () => {
     await waitFor(() => expect(m.updateTransaction).toHaveBeenCalledWith(12, { categoryId: 1 }));
   });
 
+  test('"Create rule from this" starts from the row', async () => {
+    m.createRule.mockResolvedValue({ id: 1, matchType: 'contains', merchantKey: 'X', categoryId: 1, createdAt: '', applicable: 0 });
+    renderPage();
+    await screen.findByText('Mindpoint');
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Create rule from Mindpoint' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add rule' });
+    expect(within(dialog).getByRole('textbox', { name: 'Text' })).toHaveValue('X');
+    expect(within(dialog).getByRole('textbox', { name: 'Category' })).toHaveValue('Groceries');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save rule' }));
+    await waitFor(() => expect(m.createRule).toHaveBeenCalledWith({ matchType: 'contains', text: 'X', categoryId: 1 }));
+  });
+
   test('delete asks first', async () => {
     renderPage();
     await screen.findByText('Mindpoint');

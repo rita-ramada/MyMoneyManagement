@@ -1,6 +1,7 @@
 import type { Database } from 'better-sqlite3';
 import { Router, type Response } from 'express';
 import { z } from 'zod';
+import type { Rule, SavedRule } from '@mmm/shared/src/types';
 import { merchantKey } from '../categorize/text';
 import * as repo from '../db/repo';
 import { isoDate } from './validation';
@@ -49,6 +50,15 @@ const categorySchema = z.object({
   name: nonEmpty,
   kind: z.enum(['expense', 'income', 'transfer']),
 });
+
+const ruleSchema = z.object({
+  matchType: z.enum(['exact', 'contains', 'starts_with']),
+  text: nonEmpty,
+  categoryId: z.number().int(),
+});
+
+/** One letter would match nearly everything. */
+const MIN_PATTERN = 2;
 
 function fail(res: Response, message: string, status = 400): void {
   res.status(status).json({ error: message });
@@ -164,6 +174,56 @@ export function setupRouter(db: Database): Router {
   r.get('/rules/suggest', (req, res) => {
     const description = typeof req.query.description === 'string' ? req.query.description : '';
     res.json({ categoryId: repo.findRuleCategory(db, merchantKey(description)) });
+  });
+  // Cleans the text like a merchant key and checks it; sends the error and returns undefined when it can't be a rule.
+  const ruleBody = (body: unknown, res: Response, current?: Rule) => {
+    const b = parseBody(ruleSchema, body, res);
+    if (!b) return undefined;
+    if (b.matchType === 'exact' && current?.matchType !== 'exact') {
+      fail(res, 'Exact rules are only learned from corrections');
+      return undefined;
+    }
+    if (!repo.categoryExists(db, b.categoryId)) {
+      fail(res, `Unknown category ${b.categoryId}`);
+      return undefined;
+    }
+    // An unchanged text is kept as stored, so changing only the category always works.
+    const key = b.text === current?.merchantKey ? b.text : merchantKey(b.text);
+    if (key.length < (b.matchType === 'exact' ? 1 : MIN_PATTERN)) {
+      fail(res, 'Use at least 2 letters. Dates, long numbers and words like COMPRA are ignored when matching.');
+      return undefined;
+    }
+    return { matchType: b.matchType, merchantKey: key, categoryId: b.categoryId };
+  };
+  const saveRule = (res: Response, status: number, save: () => Rule | undefined) => {
+    try {
+      const rule = save();
+      if (!rule) return notFound(res);
+      const saved: SavedRule = { ...rule, applicable: repo.transactionsForRule(db, rule).length };
+      res.status(status).json(saved);
+    } catch (e) {
+      if (isConstraintError(e)) fail(res, 'A rule with that text already exists');
+      else throw e;
+    }
+  };
+  r.post('/rules', (req, res) => {
+    const body = ruleBody(req.body, res);
+    if (body) saveRule(res, 201, () => repo.createRule(db, body));
+  });
+  r.put('/rules/:id', (req, res) => {
+    const id = idOr404(req.params.id, res);
+    if (id === undefined) return;
+    const current = repo.getRule(db, id);
+    if (!current) return notFound(res);
+    const body = ruleBody(req.body, res, current);
+    if (body) saveRule(res, 200, () => repo.updateRule(db, id, body));
+  });
+  r.post('/rules/:id/apply', (req, res) => {
+    const id = idOr404(req.params.id, res);
+    if (id === undefined) return;
+    const rule = repo.getRule(db, id);
+    if (rule) res.json({ updated: repo.applyRule(db, rule) });
+    else notFound(res);
   });
   r.delete('/rules/:id', (req, res) => {
     const id = idOr404(req.params.id, res);

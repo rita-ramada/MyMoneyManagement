@@ -1,24 +1,9 @@
-import type { Account, Category, CategoryKind, Transaction } from '@mmm/shared/src/types';
+import type { Account, Category, Transaction } from '@mmm/shared/src/types';
 import { ActionIcon, Badge, Group, Select, Table, Text } from '@mantine/core';
-import { IconPencil, IconTrash } from '@tabler/icons-react';
+import { IconPencil, IconTrash, IconWand } from '@tabler/icons-react';
 import { categoryColor } from '../../ui/categoryColor';
+import { categoryOptions } from '../../ui/categoryOptions';
 import { Money } from '../../ui/Money';
-
-const GROUPS: { kind: CategoryKind; label: string }[] = [
-  { kind: 'expense', label: 'Expenses' },
-  { kind: 'income', label: 'Income' },
-  { kind: 'transfer', label: 'Transfers' },
-];
-
-/** Categories as Mantine grouped select data (values are category ids as strings). */
-export function categoryOptions(categories: Category[]) {
-  return GROUPS
-    .map((g) => ({
-      group: g.label,
-      items: categories.filter((c) => c.kind === g.kind).map((c) => ({ value: String(c.id), label: c.name })),
-    }))
-    .filter((g) => g.items.length > 0);
-}
 
 const rowDate = (iso: string) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -30,10 +15,11 @@ interface Props {
   editing: boolean;
   onRecategorize: (t: Transaction, categoryId: number | null) => void;
   onEdit: (t: Transaction) => void;
+  onCreateRule: (t: Transaction) => void;
   onDelete: (t: Transaction) => void;
 }
 
-export function TransactionsTable({ rows, accounts, categories, editing, onRecategorize, onEdit, onDelete }: Props) {
+export function TransactionsTable({ rows, accounts, categories, editing, onRecategorize, onEdit, onCreateRule, onDelete }: Props) {
   const options = [{ value: '', label: 'Uncategorized' }, ...categoryOptions(categories)];
   const accountName = (id: number) => accounts.find((a) => a.id === id)?.name ?? '';
   const categoryName = (id: number) => categories.find((c) => c.id === id)?.name ?? '';
@@ -87,6 +73,9 @@ export function TransactionsTable({ rows, accounts, categories, editing, onRecat
                   <Group gap={4} wrap="nowrap" justify="flex-end">
                     <ActionIcon variant="subtle" color="gray" aria-label={`Edit ${t.description}`} onClick={() => onEdit(t)}>
                       <IconPencil size={16} />
+                    </ActionIcon>
+                    <ActionIcon variant="subtle" color="gray" title="Create rule from this" aria-label={`Create rule from ${t.description}`} onClick={() => onCreateRule(t)}>
+                      <IconWand size={16} />
                     </ActionIcon>
                     <ActionIcon variant="subtle" color="red" aria-label={`Delete ${t.description}`} onClick={() => onDelete(t)}>
                       <IconTrash size={16} />

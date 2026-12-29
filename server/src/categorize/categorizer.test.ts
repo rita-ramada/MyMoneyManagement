@@ -20,14 +20,14 @@ function fakeAi(answer: (item: AiItem) => string | null = () => 'Streaming') {
   return { ai, calls };
 }
 
-const base = { rules: new Map<string, number>(), transferPatterns: ['TRF'], categories, aiEnabled: true };
+const base = { ruleCategory: (_key: string): number | undefined => undefined, transferPatterns: ['TRF'], categories, aiEnabled: true };
 const none = { categoryId: null, source: 'none' };
 
 describe('categorizeRows', () => {
   it('applies rules and does not send them to the AI', async () => {
     const { ai, calls } = fakeAi();
-    const rules = new Map([[merchantKey('PINGO DOCE 123456'), 2]]);
-    const { results } = await categorizeRows([{ key: 'r1', description: 'PINGO DOCE 123456', amountCents: -500 }], { ...base, rules, ai });
+    const ruleCategory = (k: string) => (k === merchantKey('PINGO DOCE 123456') ? 2 : undefined);
+    const { results } = await categorizeRows([{ key: 'r1', description: 'PINGO DOCE 123456', amountCents: -500 }], { ...base, ruleCategory, ai });
     expect(results.get('r1')).toEqual({ categoryId: 2, source: 'rule' });
     expect(calls).toHaveLength(0);
   });
@@ -115,10 +115,10 @@ describe('categorizeRows', () => {
     const empties = ['COMPRA 4521 XXXX 1234 12/11', '123456789', 'TPA *1234', 'PAG SERV 12345 REF 998877'];
 
     it('never matches a rule with an empty key', async () => {
-      const rules = new Map([['', 2]]);
+      const ruleCategory = () => 2;
       for (const description of empties) expect(merchantKey(description)).toBe('');
       const rows = empties.map((d, i) => ({ key: `r${i}`, description: d, amountCents: -100 }));
-      const { results } = await categorizeRows(rows, { ...base, rules, ai: null });
+      const { results } = await categorizeRows(rows, { ...base, ruleCategory, ai: null });
       for (const r of rows) expect(results.get(r.key)).toEqual(none);
     });
 
@@ -151,7 +151,7 @@ describe('AI failure diagnostics (final review I7)', () => {
     const ai: AiCategorizer = { categorize: async () => { throw new AuthenticationError('invalid x-api-key NETFLIX'); } };
     const { aiNotice } = await categorizeRows(
       [{ key: 'r1', description: 'NETFLIX.COM 4321 JOAO', amountCents: -1399 }],
-      { rules: new Map(), transferPatterns: [], categories, ai, aiEnabled: true },
+      { ruleCategory: () => undefined, transferPatterns: [], categories, ai, aiEnabled: true },
     );
     expect(aiNotice).toMatch(/AI categorization failed/);
     expect(warn).toHaveBeenCalledTimes(1);

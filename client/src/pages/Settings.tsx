@@ -10,13 +10,13 @@ import { AiAndPrivacy } from './settings/AiAndPrivacy';
 import { BankFormats } from './settings/BankFormats';
 import { Backup } from './settings/Backup';
 import { Categories } from './settings/Categories';
-import { LearnedRules } from './settings/LearnedRules';
+import { Rules } from './settings/Rules';
 
 const SECTIONS: { id: string; label: string; icon: Icon; Section: ComponentType }[] = [
   { id: 'accounts', label: 'Accounts', icon: IconBuildingBank, Section: Accounts },
   { id: 'formats', label: 'Bank formats', icon: IconFileSpreadsheet, Section: BankFormats },
   { id: 'categories', label: 'Categories', icon: IconTags, Section: Categories },
-  { id: 'rules', label: 'Learned rules', icon: IconWand, Section: LearnedRules },
+  { id: 'rules', label: 'Rules', icon: IconWand, Section: Rules },
   { id: 'ai', label: 'AI and privacy', icon: IconShieldLock, Section: AiAndPrivacy },
   { id: 'backup', label: 'Backup', icon: IconDatabase, Section: Backup },
 ];

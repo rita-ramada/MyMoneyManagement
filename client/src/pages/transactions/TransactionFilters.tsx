@@ -5,7 +5,7 @@ import { useDebouncedCallback } from '@mantine/hooks';
 import { IconSearch } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
 import type { TransactionFilter } from '../../api';
-import { categoryOptions } from './TransactionsTable';
+import { categoryOptions } from '../../ui/categoryOptions';
 
 /** How long Search waits after the last keystroke before searching. */
 export const SEARCH_DEBOUNCE_MS = 300;

@@ -229,3 +229,22 @@ describe('PATCH with an unchanged category (final review I3)', () => {
     expect(rules()).toEqual([{ k: 'CONTINENTE', c: catId('Groceries') }]);
   });
 });
+
+describe('learning next to a "contains" rule', () => {
+  const addRule = () => request(app).post('/api/rules').send({ matchType: 'contains', text: 'MB WAY', categoryId: catId('Transfer') });
+
+  test('a correction the rules already cover adds no learned rule; a different one does and wins', async () => {
+    await addRule();
+    const t = (await post({ ...base, description: 'MB WAY LANDLORD' })).body as Transaction;
+    const patch = (categoryId: number) => request(app).patch(`/api/transactions/${t.id}`).send({ categoryId });
+    expect((await patch(catId('Transfer'))).body.categorySource).toBe('manual');
+    expect(rules()).toHaveLength(1);
+    await patch(catId('Rent/Housing'));
+    expect(rules()).toContainEqual({ k: 'MB WAY LANDLORD', c: catId('Rent/Housing') });
+    const s = await request(app).get('/api/rules/suggest').query({ description: 'MB WAY LANDLORD' });
+    expect(s.body).toEqual({ categoryId: catId('Rent/Housing') });
+    // Correcting back must replace the learned rule, not be mistaken for covered.
+    await patch(catId('Transfer'));
+    expect(rules()).toContainEqual({ k: 'MB WAY LANDLORD', c: catId('Transfer') });
+  });
+});

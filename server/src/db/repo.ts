@@ -1,4 +1,5 @@
 import type { Database } from 'better-sqlite3';
+import { ruleMatcher } from '../categorize/rules';
 import type {
   Account, BankProfile, Category, Holding, HoldingContribution, HoldingValuation, Rule, Transaction, TransactionPage,
 } from '@mmm/shared/src/types';
@@ -159,19 +160,55 @@ export function updateCategory(db: Database, id: number, c: Omit<Category, 'id'>
 export function listRules(db: Database): Rule[] {
   return db
     .prepare(
-      'SELECT id, merchant_key AS merchantKey, category_id AS categoryId, created_at AS createdAt FROM rules ORDER BY id',
+      `SELECT id, match_type AS matchType, merchant_key AS merchantKey, category_id AS categoryId, created_at AS createdAt
+       FROM rules ORDER BY id`,
     )
     .all() as Rule[];
+}
+type RuleFields = Pick<Rule, 'matchType' | 'merchantKey' | 'categoryId'>;
+/** Throws a constraint error when a rule with the same match type and text exists. */
+export function createRule(db: Database, r: RuleFields): Rule {
+  const createdAt = new Date().toISOString();
+  const info = db
+    .prepare('INSERT INTO rules (match_type, merchant_key, category_id, created_at) VALUES (?, ?, ?, ?)')
+    .run(r.matchType, r.merchantKey, r.categoryId, createdAt);
+  return { id: Number(info.lastInsertRowid), ...r, createdAt };
+}
+export function getRule(db: Database, id: number): Rule | undefined {
+  return listRules(db).find((r) => r.id === id);
+}
+export function updateRule(db: Database, id: number, r: RuleFields): Rule | undefined {
+  db.prepare('UPDATE rules SET match_type = ?, merchant_key = ?, category_id = ? WHERE id = ?')
+    .run(r.matchType, r.merchantKey, r.categoryId, id);
+  return getRule(db, id);
 }
 export function deleteRule(db: Database, id: number): boolean {
   return db.prepare('DELETE FROM rules WHERE id = ?').run(id).changes > 0;
 }
 export function findRuleCategory(db: Database, key: string): number | null {
-  if (key === '') return null;
-  const r = db.prepare('SELECT category_id AS c FROM rules WHERE merchant_key = ?').get(key) as
-    | { c: number }
-    | undefined;
-  return r ? r.c : null;
+  return ruleMatcher(listRules(db))(key)?.categoryId ?? null;
+}
+
+/**
+ * Stored transactions a rule would change: it is the winning rule for them, their category
+ * differs, and the category wasn't set by hand.
+ */
+export function transactionsForRule(db: Database, rule: Rule): number[] {
+  const ruleFor = ruleMatcher(listRules(db));
+  const rows = db
+    .prepare("SELECT id, merchant_key AS k FROM transactions WHERE category_source <> 'manual' AND category_id IS NOT ?")
+    .all(rule.categoryId) as { id: number; k: string }[];
+  return rows.filter((t) => ruleFor(t.k)?.id === rule.id).map((t) => t.id);
+}
+
+/** Recategorizes those transactions and returns how many changed. */
+export function applyRule(db: Database, rule: Rule): number {
+  return db.transaction(() => {
+    const ids = transactionsForRule(db, rule);
+    const set = db.prepare("UPDATE transactions SET category_id = ?, category_source = 'rule' WHERE id = ?");
+    for (const id of ids) set.run(rule.categoryId, id);
+    return ids.length;
+  })();
 }
 
 // ---- transactions & import ----
@@ -259,10 +296,12 @@ export function categoryExists(db: Database, id: number): boolean {
   return db.prepare('SELECT 1 FROM categories WHERE id = ?').get(id) !== undefined;
 }
 
-export function upsertRule(db: Database, merchantKey: string, categoryId: number): void {
+/** Remembers a correction, unless the rules already give that category (say, through a "contains" rule). */
+export function learnRule(db: Database, merchantKey: string, categoryId: number): void {
+  if (merchantKey === '' || findRuleCategory(db, merchantKey) === categoryId) return;
   db.prepare(
-    `INSERT INTO rules (merchant_key, category_id, created_at) VALUES (?, ?, ?)
-     ON CONFLICT(merchant_key) DO UPDATE SET category_id = excluded.category_id`,
+    `INSERT INTO rules (match_type, merchant_key, category_id, created_at) VALUES ('exact', ?, ?, ?)
+     ON CONFLICT(match_type, merchant_key) DO UPDATE SET category_id = excluded.category_id`,
   ).run(merchantKey, categoryId, new Date().toISOString());
 }
 

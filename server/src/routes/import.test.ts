@@ -236,3 +236,10 @@ describe('parse-only preview (final review I1)', () => {
     expect(res.body.aiNotice).toBeNull();
   });
 });
+
+test('a "contains" rule categorizes transfers in the preview', async () => {
+  const transfer = (db.prepare("SELECT id FROM categories WHERE name = 'Transfer'").get() as { id: number }).id;
+  await request(app).post('/api/rules').send({ matchType: 'contains', text: 'MB WAY', categoryId: transfer });
+  const { rows } = (await preview()).body as ImportPreview;
+  expect(rows.find((r) => r.description.includes('MB WAY'))).toMatchObject({ categoryId: transfer, categorySource: 'rule' });
+});

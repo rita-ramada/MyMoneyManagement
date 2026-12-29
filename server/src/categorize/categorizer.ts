@@ -10,7 +10,8 @@ const BATCH_SIZE = 50;
 export async function categorizeRows(
   rows: CategorizeInput[],
   deps: {
-    rules: Map<string, number>;
+    /** Category for a merchant key, when a rule covers it. */
+    ruleCategory: (merchantKey: string) => number | undefined;
     transferPatterns: string[];
     categories: Category[];
     ai: AiCategorizer | null;
@@ -24,7 +25,7 @@ export async function categorizeRows(
 
   for (const row of rows) {
     const mk = merchantKey(row.description);
-    const ruleCat = mk === '' ? undefined : deps.rules.get(mk);
+    const ruleCat = mk === '' ? undefined : deps.ruleCategory(mk);
     if (ruleCat !== undefined) {
       results.set(row.key, { categoryId: ruleCat, source: 'rule' });
     } else if (isTransferLike(row.description, deps.transferPatterns)) {

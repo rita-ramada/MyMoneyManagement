@@ -5,6 +5,7 @@ import { Link, Route, Routes, useNavigate } from 'react-router-dom';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { api } from '../api';
 import { renderWithProviders } from '../test-utils';
+import { reloadOnMissingPage } from '../ui/reloadOnMissingPage';
 import Import from './Import';
 import { ImportDraftProvider } from './import/ImportDraft';
 
@@ -12,6 +13,7 @@ vi.mock('../api', async (orig) => {
   const real = await orig<typeof import('../api')>();
   return { ...real, api: Object.fromEntries(Object.keys(real.api).map((k) => [k, vi.fn()])) };
 });
+vi.mock('../ui/reloadOnMissingPage', () => ({ reloadOnMissingPage: vi.fn() }));
 const m = api as unknown as Record<string, ReturnType<typeof vi.fn>>;
 
 const profile: BankProfile = {
@@ -336,5 +338,17 @@ describe('an unfinished import', () => {
     expect(screen.getByLabelText('Account', { selector: 'input' })).toHaveValue('Main');
     await user.click(screen.getByRole('button', { name: 'Continue' }));
     expect(await screen.findByRole('combobox', { name: 'Category for SHOP' })).toBeInTheDocument();
+  });
+
+  test('turns off the automatic reload after a new build until it is saved', async () => {
+    let on = 0;
+    vi.mocked(reloadOnMissingPage).mockImplementation(() => { on += 1; return () => { on -= 1; }; });
+    renderImport();
+    expect(on).toBe(1);
+    await toPreview();
+    expect(on).toBe(0);
+    await user.click(screen.getByRole('button', { name: 'Save 1 transaction' }));
+    await screen.findByText(/Saved 1 transaction/);
+    expect(on).toBe(1);
   });
 });

@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { useLocation } from 'react-router-dom';
 import { api, type ProfileInput } from '../../api';
 import { initialPick, type Picks } from '../../components/ImportPreview';
+import { reloadOnMissingPage } from '../../ui/reloadOnMissingPage';
 import { useInvalidate } from '../../useInvalidate';
 
 export const STEP = { account: 0, file: 1, columns: 2, preview: 3, done: 4 } as const;
@@ -188,6 +189,9 @@ export function ImportDraftProvider({ children }: { children: ReactNode }) {
     window.addEventListener('beforeunload', ask);
     return () => window.removeEventListener('beforeunload', ask);
   }, [unsaved]);
+
+  // Reloading to pick up a new build would lose the draft too, so it waits until there is none.
+  useEffect(() => (unsaved ? undefined : reloadOnMissingPage(() => window.location.reload())), [unsaved]);
 
   // The result has been seen once Import is left; the next visit starts a new import.
   const lastPath = useRef(pathname);

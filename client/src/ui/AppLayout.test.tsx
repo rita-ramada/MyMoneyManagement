@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { api } from '../api';
 import App from '../App';
 import { renderWithProviders } from '../test-utils';
-import { NAV_BOTTOM, NAV_MAIN } from './AppLayout';
+import { NAV_BOTTOM, NAV_MAIN } from './nav';
 
 vi.mock('../api', async (orig) => {
   const real = await orig<typeof import('../api')>();

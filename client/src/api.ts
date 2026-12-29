@@ -4,21 +4,34 @@ import type {
 } from '@mmm/shared/src/types';
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  /** `explained`: the message is the app's own and meant to be read; otherwise it is technical. */
+  constructor(public status: number, message: string, public explained = true) { super(message); }
 }
+
+/** The request got no answer: the start.bat window is closed. */
+export class AppNotRunningError extends Error {
+  constructor() { super("The app isn't running"); }
+}
+
+/** fetch fails with a TypeError when there is no connection, or when it breaks halfway. */
+const noConnection = (e: unknown): never => { throw e instanceof TypeError ? new AppNotRunningError() : e; };
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`/api${path}`, {
     method,
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  }).catch(noConnection);
   if (!res.ok) {
-    let message = res.statusText;
-    try { message = ((await res.json()) as { error?: string }).error ?? message; } catch { /* non-JSON */ }
-    throw new ApiError(res.status, message);
+    const answer = await (res.json() as Promise<{ error?: string }>).catch(() => null); // may not be JSON
+    if (answer?.error) throw new ApiError(res.status, answer.error);
+    throw new ApiError(res.status, `${res.status} ${res.statusText}`.trim(), false);
   }
-  return (res.status === 204 ? undefined : await res.json()) as T;
+  if (res.status === 204) return undefined as T;
+  return (res.json() as Promise<T>).catch((e: unknown) => {
+    if (e instanceof SyntaxError) throw new ApiError(res.status, e.message, false);
+    return noConnection(e);
+  });
 }
 
 function qs(params: Record<string, string | number | undefined | null>): string {
@@ -49,6 +62,8 @@ const txFields = (f: TransactionFilter) =>
 const txQuery = (f: TransactionFilter) => qs(txFields(f));
 
 export const api = {
+  health: () => call<{ ok: boolean }>('GET', '/health'),
+
   listAccounts: () => call<Account[]>('GET', '/accounts'),
   createAccount: (a: AccountInput) => call<Account>('POST', '/accounts', a),
   updateAccount: (id: number, a: AccountInput) => call<Account>('PUT', `/accounts/${id}`, a),

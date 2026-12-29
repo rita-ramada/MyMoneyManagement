@@ -1,5 +1,6 @@
 import type {} from '@testing-library/jest-dom/vitest';
 import * as jestDomMatchers from '@testing-library/jest-dom/matchers';
+import { notifications } from '@mantine/notifications';
 import { cleanup, configure } from '@testing-library/react';
 import { afterEach, expect } from 'vitest';
 
@@ -34,6 +35,7 @@ Blob.prototype.arrayBuffer ??= function arrayBuffer(this: Blob) {
 };
 
 afterEach(() => {
+  notifications.clean(); // kept outside React, so it would reach the next test
   localStorage.clear();
   document.documentElement.removeAttribute('data-mantine-color-scheme');
 });

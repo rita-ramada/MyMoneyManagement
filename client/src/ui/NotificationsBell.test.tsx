@@ -91,6 +91,9 @@ describe('NotificationsBell', () => {
     await waitFor(() => expect(m.listTransactions).toHaveBeenCalled());
     const bell = screen.getByRole('button', { name: /^Notifications/ });
     expect(bell.parentElement?.textContent).toBe('');
+    await userEvent.click(bell);
+    expect(await screen.findByText("Couldn't check")).toBeInTheDocument();
+    expect(screen.queryByText('All caught up')).toBeNull();
   });
 });
 

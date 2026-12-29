@@ -1,9 +1,9 @@
-import type { BankProfile, CommitRow, ImportPreview as Preview } from '@mmm/shared/src/types';
+import type { ImportPreview as Preview } from '@mmm/shared/src/types';
 import { Button, Card, Group, Loader, Select, Skeleton, Stepper, Text } from '@mantine/core';
 import { IconCircleCheck, IconUpload } from '@tabler/icons-react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import { api, type ProfileInput } from '../api';
 import ColumnMapper, { defaultProfile, isProfileComplete } from '../components/ColumnMapper';
 import { CsvDropzone } from '../components/CsvDropzone';
@@ -13,28 +13,16 @@ import { CardTitle } from '../ui/CardTitle';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorText } from '../ui/ErrorText';
 import { PageHeader } from '../ui/PageHeader';
-import { useInvalidate } from '../useInvalidate';
-
-export function bytesToBase64(buf: ArrayBuffer): string {
-  const bytes = new Uint8Array(buf);
-  let bin = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(bin);
-}
-
-function stripId(p: BankProfile): ProfileInput {
-  const { id: _id, ...rest } = p;
-  return rest;
-}
+import { STEP, stripId, useImportDraft, type Step } from './import/ImportDraft';
 
 /** Raw cells + a live parsed sample while the user maps columns. */
-function Mapper({ accountId, fileBase64, initial, onSaved }: {
-  accountId: number; fileBase64: string; initial: ProfileInput; onSaved: (p: BankProfile) => void;
+function Mapper({ accountId, fileBase64, initial, onChange, onSave, saving, error }: {
+  accountId: number; fileBase64: string; initial: ProfileInput;
+  onChange: (p: ProfileInput) => void; onSave: (p: ProfileInput) => void; saving: boolean; error: unknown;
 }) {
   const [draft, setDraft] = useState(initial);
   const [cells, setCells] = useState<string[][]>([]);
   const [sample, setSample] = useState<Preview | null>(null);
-  const invalidate = useInvalidate();
 
   useEffect(() => {
     let live = true;
@@ -55,21 +43,10 @@ function Mapper({ accountId, fileBase64, initial, onSaved }: {
     return () => { live = false; clearTimeout(t); };
   }, [accountId, fileBase64, draft]);
 
-  const save = useMutation({
-    mutationFn: async (p: ProfileInput) => {
-      const profile = await api.createBankProfile(p);
-      const account = (await api.listAccounts()).find((a) => a.id === accountId)!;
-      const { id: _id, ...rest } = account;
-      await api.updateAccount(accountId, { ...rest, bankProfileId: profile.id });
-      return profile;
-    },
-    onSuccess: (profile) => { invalidate('accounts', 'bankProfiles'); onSaved(profile); },
-  });
-
   return (
     <>
-      <ColumnMapper cells={cells} initial={initial} onChange={setDraft} onSave={(p) => save.mutate(p)} saving={save.isPending} />
-      <ErrorText error={save.error} />
+      <ColumnMapper cells={cells} initial={initial} onChange={(p) => { setDraft(p); onChange(p); }} onSave={onSave} saving={saving} />
+      <ErrorText error={error} />
       {sample && (
         <Card mt="md">
           <CardTitle>Sample with this mapping</CardTitle>
@@ -87,28 +64,15 @@ function Mapper({ accountId, fileBase64, initial, onSaved }: {
   );
 }
 
-const STEP = { account: 0, file: 1, columns: 2, preview: 3, done: 4 } as const;
 const STEP_NAMES = ['Account', 'File', 'Columns', 'Preview and save', 'Done'];
-type Step = (typeof STEP)[keyof typeof STEP];
-
-interface ImportFile { name: string; base64: string }
-interface PreviewRequest { run: number; accountId: number; profile: ProfileInput; file: ImportFile }
-/** A preview with the account and file it was made from; saving uses these, never the current picks. */
-interface ReadyPreview { data: Preview; accountId: number; fileName: string }
+const STEP_KEYS = Object.keys(STEP) as (keyof typeof STEP)[];
 
 export default function Import() {
-  const invalidate = useInvalidate();
   const accounts = useQuery({ queryKey: ['accounts'], queryFn: api.listAccounts });
   const profiles = useQuery({ queryKey: ['bankProfiles'], queryFn: api.listBankProfiles });
   const categories = useQuery({ queryKey: ['categories'], queryFn: api.listCategories });
-  const [step, setStep] = useState<Step>(STEP.account);
-  const [pickedId, setPickedId] = useState<number | null>(null);
-  const [file, setFile] = useState<ImportFile | null>(null);
-  const [mapping, setMapping] = useState(false);
-  const [preview, setPreview] = useState<ReadyPreview | null>(null);
-  const [result, setResult] = useState<{ saved: number; skipped: number } | null>(null);
-  // Counts account/file/format changes, so an answer for an earlier choice is ignored.
-  const run = useRef(0);
+  const draft = useImportDraft();
+  const { step, setStep, file, preview, result, runPreview, commit } = draft;
 
   // Changing step removes the button that was pressed, so hand focus to the new step.
   const content = useRef<HTMLDivElement>(null);
@@ -120,85 +84,60 @@ export default function Import() {
   }, [step]);
 
   const only = accounts.data?.length === 1 ? accounts.data[0].id : null;
-  const accountId = pickedId ?? only;
+  const accountId = draft.pickedId ?? only;
   const account = accounts.data?.find((a) => a.id === accountId);
   const profile = profiles.data?.find((p) => p.id === account?.bankProfileId);
 
-  const runPreview = useMutation({
-    mutationFn: ({ accountId: id, profile: p, file: f }: PreviewRequest) => api.importPreview({ accountId: id, profile: p, fileBase64: f.base64 }),
-    onSuccess: (data, req) => { if (req.run === run.current) setPreview({ data, accountId: req.accountId, fileName: req.file.name }); },
-  });
-  const commit = useMutation({
-    mutationFn: ({ rows, from }: { rows: CommitRow[]; from: ReadyPreview }) =>
-      api.importCommit({ accountId: from.accountId, fileName: from.fileName, rows }),
-    onSuccess: (r) => {
-      setResult(r);
-      setStep(STEP.done);
-      invalidate('transactions', 'spending', 'netWorth');
-    },
-  });
-
-  /** Forgets everything worked out for the previous account, file or format. */
-  const discard = () => {
-    run.current += 1;
-    setPreview(null);
-    setMapping(false);
-    runPreview.reset();
-    commit.reset();
-  };
-  const startPreview = (p: ProfileInput, f: ImportFile) => {
-    discard();
-    setStep(STEP.preview);
-    runPreview.mutate({ run: run.current, accountId: accountId!, profile: p, file: f });
-  };
-  const openMapper = () => { setMapping(true); setStep(STEP.columns); };
-  /** With an account and a file: map the columns the first time, preview after that. */
-  const proceed = (f: ImportFile) => {
-    if (profile) startPreview(stripId(profile), f);
-    else openMapper();
-  };
-
-  const pickAccount = (id: number) => {
-    if (id === accountId) return;
-    discard();
-    setPickedId(id);
-  };
-  const leaveAccountStep = () => {
-    if (!file) setStep(STEP.file);
-    else if (preview) setStep(STEP.preview);
-    else proceed(file);
-  };
-  const pickFile = async (f: File) => {
-    discard();
-    const mine = run.current;
-    const base64 = bytesToBase64(await f.arrayBuffer());
-    if (mine !== run.current) return;
-    const picked = { name: f.name, base64 };
-    setFile(picked);
-    proceed(picked);
-  };
-  const importAnother = () => { discard(); setFile(null); setResult(null); setStep(STEP.file); };
-
-  // The save outlives the mapper; if the account or file changed meanwhile, its answer is not for them.
-  const mapperRun = run.current;
-  const onFormatSaved = (p: BankProfile) => {
-    if (file && mapperRun === run.current) startPreview(stripId(p), file);
-  };
-
   const ready = !!account && !!profiles.data;
-  const reachable = (s: number): boolean => {
-    if (commit.isPending || step === STEP.done) return false;
+  /** Whether there is something to show at a step. */
+  const available = (s: Step): boolean => {
+    if (commit.isPending) return s === STEP.preview;
     if (s === STEP.account) return true;
-    if (!ready) return false;
-    if (s === STEP.file) return true;
-    if (s === STEP.columns) return !!file;
-    return !!preview || runPreview.isPending;
+    if (s === STEP.done) return !!result;
+    if (s === STEP.preview) return !!preview || runPreview.isPending;
+    return ready && (s === STEP.file || !!file);
   };
+  const reachable = (s: Step) => step !== STEP.done && !commit.isPending && available(s);
   const goTo = (s: number) => {
-    if (!reachable(s)) return;
-    if (s === STEP.columns) openMapper();
+    if (!reachable(s as Step)) return;
+    if (s === STEP.columns) draft.openMapper();
     else setStep(s as Step);
   };
+
+  // The step is in the address too, so Back and Forward walk through the steps.
+  const [params, setParams] = useSearchParams();
+  const inUrl = params.get('step');
+  const { key: entry } = useLocation();
+  const arrivedBy = useNavigationType();
+  const seenEntry = useRef<string | null>(null);
+  // The router applies a new address a moment later; until then the old one is not a press of Back.
+  const written = useRef<string | null>(null);
+  const loaded = !!accounts.data && !!profiles.data;
+  useEffect(() => {
+    if (!loaded) return;
+    const here = STEP_KEYS[step];
+    const opened = seenEntry.current === null;
+    const moved = entry !== seenEntry.current;
+    const followed = moved && (opened || arrivedBy === 'POP');
+    if (moved) {
+      seenEntry.current = entry;
+      written.current = null;
+    }
+    if (inUrl === here) {
+      written.current = null;
+      return;
+    }
+    const wanted = STEP[inUrl as keyof typeof STEP] as Step | undefined;
+    if (followed && wanted !== undefined && available(wanted)) {
+      if (wanted === STEP.columns) draft.openMapper();
+      else setStep(wanted);
+      written.current = here; // StrictMode runs this twice before the step changes
+      return;
+    }
+    if (written.current === here) return;
+    written.current = here;
+    setParams({ step: here }, { replace: followed || inUrl === null || step === STEP.done });
+  });
 
   return (
     <div className="page">
@@ -242,9 +181,9 @@ export default function Import() {
                   allowDeselect={false}
                   data={accounts.data.map((a) => ({ value: String(a.id), label: a.name }))}
                   value={accountId === null ? null : String(accountId)}
-                  onChange={(v) => { if (v) pickAccount(Number(v)); }}
+                  onChange={(v) => { if (v && Number(v) !== accountId) draft.pickAccount(Number(v)); }}
                 />
-                <Button variant="gradient" disabled={!ready} onClick={leaveAccountStep}>Continue</Button>
+                <Button variant="gradient" disabled={!ready} onClick={() => draft.leaveAccountStep(accountId!, profile)}>Continue</Button>
               </Group>
             </Card>
           )}
@@ -252,19 +191,22 @@ export default function Import() {
           {step === STEP.file && (
             <Card>
               <CardTitle>Add the CSV file</CardTitle>
-              <CsvDropzone fileName={file?.name} onFile={pickFile} />
+              <CsvDropzone fileName={file?.name} onFile={(f) => draft.pickFile(accountId!, profile, f)} />
             </Card>
           )}
 
           {/* Hidden rather than unmounted, so looking at another step doesn't lose the work done here. */}
-          {mapping && file && (
+          {draft.mapping && file && accountId !== null && (
             <div hidden={step !== STEP.columns}>
               <Mapper
-                key={run.current}
-                accountId={accountId!}
+                key={draft.run}
+                accountId={accountId}
                 fileBase64={file.base64}
-                initial={profile ? stripId(profile) : defaultProfile()}
-                onSaved={onFormatSaved}
+                initial={draft.columns.current ?? (profile ? stripId(profile) : defaultProfile())}
+                onChange={(p) => { draft.columns.current = p; }}
+                onSave={(p) => draft.mapColumns(accountId, p)}
+                saving={draft.saveFormat.isPending}
+                error={draft.saveFormat.error}
               />
             </div>
           )}
@@ -273,14 +215,20 @@ export default function Import() {
             <Card>
               <Group justify="space-between" mb="sm">
                 <CardTitle flush>Check and save</CardTitle>
-                {file && !commit.isPending && <Button variant="default" size="xs" onClick={openMapper}>Change mapping</Button>}
+                {file && !commit.isPending && <Button variant="default" size="xs" onClick={draft.openMapper}>Change mapping</Button>}
               </Group>
               <ErrorText error={runPreview.error ?? commit.error} />
               {runPreview.isPending && <Group gap="sm"><Loader size="sm" /><Text c="dimmed">Reading the file and suggesting categories…</Text></Group>}
+              {!!preview?.changed && (
+                <p className="banner" role="status">
+                  {`Your transactions changed since this preview, so ${preview.changed} row${preview.changed === 1 ? ' was' : 's were'} updated. Check and save again.`}
+                </p>
+              )}
               {preview && categories.data && (
                 <ImportPreview
-                  key={run.current}
+                  key={draft.run}
                   preview={preview.data}
+                  picks={draft.picks}
                   categories={categories.data}
                   onCommit={(rows) => commit.mutate({ rows, from: preview })}
                   saving={commit.isPending}
@@ -296,7 +244,7 @@ export default function Import() {
                 message={`Saved ${result.saved} transaction${result.saved === 1 ? '' : 's'}, skipped ${result.skipped}.`}
                 action={(
                   <Group gap="sm" justify="center">
-                    <Button variant="default" onClick={importAnother}>Import another file</Button>
+                    <Button variant="default" onClick={draft.importAnother}>Import another file</Button>
                     <Button component={Link} to="/transactions" variant="gradient">Go to transactions</Button>
                   </Group>
                 )}

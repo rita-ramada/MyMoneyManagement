@@ -1,10 +1,12 @@
 import type { Account, BankProfile, ImportPreview, PreviewRow } from '@mmm/shared/src/types';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Link, Route, Routes, useNavigate } from 'react-router-dom';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { api } from '../api';
 import { renderWithProviders } from '../test-utils';
 import Import from './Import';
+import { ImportDraftProvider } from './import/ImportDraft';
 
 vi.mock('../api', async (orig) => {
   const real = await orig<typeof import('../api')>();
@@ -34,6 +36,40 @@ const toFileStep = async () => {
   await user.click(next);
 };
 
+function Browser() {
+  const navigate = useNavigate();
+  return (
+    <>
+      <button type="button" onClick={() => navigate(-1)}>BACK</button>
+      <Link to="/elsewhere">ELSEWHERE</Link>
+      <Link to="/import">MENU IMPORT</Link>
+    </>
+  );
+}
+/** The page with the draft above the routes, as in App. */
+const renderImport = (route = '/import') => renderWithProviders(
+  <ImportDraftProvider>
+    <Browser />
+    <Routes>
+      <Route path="/import" element={<Import />} />
+      <Route path="/elsewhere" element={<p>ANOTHER PAGE</p>} />
+    </Routes>
+  </ImportDraftProvider>,
+  { route },
+);
+const goElsewhere = async () => {
+  await user.click(screen.getByRole('link', { name: 'ELSEWHERE' }));
+  expect(await screen.findByText('ANOTHER PAGE')).toBeInTheDocument();
+};
+const menuImport = () => user.click(screen.getByRole('link', { name: 'MENU IMPORT' }));
+const back = () => user.click(screen.getByRole('button', { name: 'BACK' }));
+/** Whether the browser would ask "Leave site?". */
+const asksBeforeClosing = () => {
+  const e = new Event('beforeunload', { cancelable: true });
+  window.dispatchEvent(e);
+  return e.defaultPrevented;
+};
+
 beforeEach(() => {
   for (const f of Object.values(m)) f.mockReset();
   // The page header's notifications bell queries these.
@@ -49,17 +85,16 @@ beforeEach(() => {
 describe('Import', () => {
   test('without accounts the page says what to do first', async () => {
     m.listAccounts.mockResolvedValue([]);
-    renderWithProviders(<Import />);
+    renderImport();
     expect(await screen.findByRole('link', { name: 'Add an account' })).toHaveAttribute('href', '/settings');
     expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument();
   });
 
   test('a known bank goes from file straight to the preview, then saves', async () => {
-    renderWithProviders(<Import />);
+    renderImport();
     await toFileStep();
     await dropCsv();
     await user.click(await screen.findByRole('button', { name: 'Save 1 transaction' }));
-    expect(m.importPreview).toHaveBeenCalledTimes(1);
     expect(m.importPreview).toHaveBeenCalledWith(expect.objectContaining({ accountId: 1, profile: profileInput }));
     expect(await screen.findByText(/Saved 1 transaction/)).toBeInTheDocument();
     expect(m.importCommit).toHaveBeenCalledWith(expect.objectContaining({ accountId: 1, fileName: 'nov.csv' }));
@@ -73,7 +108,7 @@ describe('Import', () => {
     m.listBankProfiles.mockResolvedValue([]);
     m.createBankProfile.mockResolvedValue(profile);
     m.updateAccount.mockResolvedValue({});
-    renderWithProviders(<Import />);
+    renderImport();
     await toFileStep();
     await dropCsv();
     await user.type(await screen.findByLabelText('Bank name'), 'My bank');
@@ -89,7 +124,7 @@ describe('Import', () => {
   });
 
   test('a file that is not a CSV is refused with a reason', async () => {
-    renderWithProviders(<Import />);
+    renderImport();
     await toFileStep();
     await dropCsv(new File(['x'], 'photo.png', { type: 'image/png' }));
     expect(await screen.findByRole('alert')).toHaveTextContent("isn't a CSV file");
@@ -97,7 +132,7 @@ describe('Import', () => {
   });
 
   test('a file that cannot be read says so', async () => {
-    renderWithProviders(<Import />);
+    renderImport();
     await toFileStep();
     const f = csv();
     f.arrayBuffer = () => Promise.reject(new Error('gone'));
@@ -106,7 +141,7 @@ describe('Import', () => {
   });
 
   test('going back to an earlier step and returning keeps the categories already picked', async () => {
-    renderWithProviders(<Import />);
+    renderImport();
     await toFileStep();
     await dropCsv();
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Category for SHOP' }), '1');
@@ -121,7 +156,7 @@ describe('Import', () => {
     let finishOld!: (p: ImportPreview) => void;
     m.importPreview.mockReturnValueOnce(new Promise((r) => { finishOld = r; }));
     m.importPreview.mockResolvedValueOnce(previewOf('NEW FILE'));
-    renderWithProviders(<Import />);
+    renderImport();
     await toFileStep();
     await dropCsv(csv('old.csv'));
     await screen.findByText(/Reading the file/);
@@ -140,7 +175,7 @@ describe('Import', () => {
     let finishSave!: (p: BankProfile) => void;
     m.createBankProfile.mockReturnValue(new Promise((r) => { finishSave = r; }));
     m.updateAccount.mockResolvedValue({});
-    renderWithProviders(<Import />);
+    renderImport();
     const pick = async (name: string) => {
       await user.click(await screen.findByLabelText('Account', { selector: 'input' }));
       await user.click(await screen.findByRole('option', { name }));
@@ -164,7 +199,7 @@ describe('Import', () => {
   });
 
   test('the drop area is a named button and a new step takes focus', async () => {
-    renderWithProviders(<Import />);
+    renderImport();
     await toFileStep();
     expect(screen.getByRole('button', { name: 'Choose a CSV file' })).toHaveAttribute('tabindex', '0');
     expect(screen.getByRole('group', { name: 'File' })).toHaveFocus();
@@ -172,7 +207,7 @@ describe('Import', () => {
 
   test('switching to another account drops the preview made for the first one', async () => {
     m.listAccounts.mockResolvedValue([main, fresh]);
-    renderWithProviders(<Import />);
+    renderImport();
     const pick = async (name: string) => {
       await user.click(await screen.findByLabelText('Account', { selector: 'input' }));
       await user.click(await screen.findByRole('option', { name }));
@@ -188,5 +223,118 @@ describe('Import', () => {
     expect(await screen.findByLabelText('Bank name')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Save 1/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/Reading the file/)).not.toBeInTheDocument();
+  });
+});
+
+describe('an unfinished import', () => {
+  const toPreview = async () => {
+    await toFileStep();
+    await dropCsv();
+    return screen.findByRole('combobox', { name: 'Category for SHOP' });
+  };
+
+  test.each([['the menu', menuImport], ['Back', back]])('is kept when leaving the page and returning with %s', async (_how, comeBack) => {
+    renderImport();
+    await user.selectOptions(await toPreview(), '1');
+    await goElsewhere();
+    await comeBack();
+    expect(await screen.findByRole('combobox', { name: 'Category for SHOP' })).toHaveValue('1');
+    expect(m.importPreview).toHaveBeenCalledTimes(1);
+  });
+
+  test('keeps a half-done column mapping', async () => {
+    m.listAccounts.mockResolvedValue([fresh]);
+    renderImport();
+    await toFileStep();
+    await dropCsv();
+    await user.type(await screen.findByLabelText('Bank name'), 'Half');
+    await goElsewhere();
+    await menuImport();
+    expect(await screen.findByLabelText('Bank name')).toHaveValue('Half');
+  });
+
+  test('Back walks through the steps', async () => {
+    renderImport();
+    await toPreview();
+    await back();
+    expect(await screen.findByRole('group', { name: 'File' })).toBeInTheDocument();
+    await back();
+    expect(await screen.findByRole('group', { name: 'Account' })).toBeInTheDocument();
+  });
+
+  test('an address for a step with nothing in it opens the first step', async () => {
+    renderImport('/import?step=preview');
+    expect(await screen.findByRole('button', { name: 'Continue' })).toBeInTheDocument();
+  });
+
+  test('a save that finishes elsewhere stays there; Import then shows the result once', async () => {
+    let finish!: (r: unknown) => void;
+    m.importCommit.mockReturnValue(new Promise((r) => { finish = r; }));
+    renderImport();
+    await toPreview();
+    await user.click(screen.getByRole('button', { name: 'Save 1 transaction' }));
+    await goElsewhere();
+    finish({ batchId: 1, saved: 1, skipped: 0 });
+    await waitFor(() => expect(asksBeforeClosing()).toBe(false));
+    expect(screen.getByText('ANOTHER PAGE')).toBeInTheDocument();
+    await menuImport();
+    expect(await screen.findByText(/Saved 1 transaction/)).toBeInTheDocument();
+    await goElsewhere();
+    await menuImport();
+    expect(await screen.findByRole('button', { name: 'Continue' })).toBeInTheDocument();
+  });
+
+  test('the browser asks before closing only while a file is waiting to be saved', async () => {
+    renderImport();
+    await toFileStep();
+    expect(asksBeforeClosing()).toBe(false);
+    await dropCsv();
+    const save = await screen.findByRole('button', { name: 'Save 1 transaction' });
+    expect(asksBeforeClosing()).toBe(true);
+    await user.click(save);
+    await screen.findByText(/Saved 1 transaction/);
+    expect(asksBeforeClosing()).toBe(false);
+  });
+
+  test('Back after saving never offers the saved rows again', async () => {
+    renderImport();
+    await toPreview();
+    await user.click(screen.getByRole('button', { name: 'Save 1 transaction' }));
+    await screen.findByText(/Saved 1 transaction/);
+    await back();
+    expect(await screen.findByLabelText('CSV file')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Save 1/ })).not.toBeInTheDocument();
+  });
+
+  test('transactions that changed since the preview are shown again before anything is saved', async () => {
+    m.importPreview.mockResolvedValue(previewOf('SHOP', 'CAFE'));
+    renderImport();
+    await user.selectOptions(await toPreview(), '1');
+    const mine = { ...row('CAFE'), id: 9, accountId: 1, merchantKey: 'CAFE', origin: 'manual', importBatchId: null, dedupeHash: 'x' };
+    m.importPreview.mockResolvedValue({ ...previewOf('SHOP', 'CAFE'), rows: [row('SHOP'), { ...row('CAFE'), status: 'possible_manual_match', matchedManual: mine }] });
+    await user.click(screen.getByRole('button', { name: 'Save 2 transactions' }));
+    expect(await screen.findByText(/changed since this preview/)).toBeInTheDocument();
+    expect(m.importCommit).not.toHaveBeenCalled();
+    expect(m.importPreview).toHaveBeenLastCalledWith(expect.objectContaining({ categorize: false })); // no second AI request
+    expect(screen.getByRole('combobox', { name: 'Category for SHOP' })).toHaveValue('1');
+    expect(screen.getByRole('combobox', { name: 'Action for CAFE' })).toHaveValue('skip');
+    await user.click(screen.getByRole('button', { name: 'Save 1 transaction' }));
+    await screen.findByText(/Saved 1 transaction/);
+    expect(m.importCommit.mock.calls[0][0].rows).toEqual([
+      expect.objectContaining({ key: 'SHOP', categoryId: 1, action: 'save' }), expect.objectContaining({ key: 'CAFE', action: 'skip' }),
+    ]);
+  });
+
+  test('keeps its account when a second one is added meanwhile', async () => {
+    const { queryClient } = renderImport();
+    await toPreview();
+    await goElsewhere();
+    queryClient.setQueryData(['accounts'], [main, fresh]);
+    m.listAccounts.mockResolvedValue([main, fresh]);
+    await menuImport();
+    await user.click(await screen.findByRole('button', { name: /Account/ }));
+    expect(screen.getByLabelText('Account', { selector: 'input' })).toHaveValue('Main');
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByRole('combobox', { name: 'Category for SHOP' })).toBeInTheDocument();
   });
 });

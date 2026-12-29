@@ -1,16 +1,18 @@
 import type { Category, CategorySource, CommitRow, ImportPreview as Preview, PreviewRow } from '@mmm/shared/src/types';
 import { Button } from '@mantine/core';
-import { useState } from 'react';
+import { useEffect, useState, type MutableRefObject } from 'react';
 import { formatEuros } from '../format';
 import CategorySelect from './CategorySelect';
 
 type Action = CommitRow['action'];
 interface RowState { categoryId: number | null; categorySource: CategorySource; action: Action }
+/** What was chosen for each row, by row key. */
+export type Picks = Record<string, RowState>;
 
 const SOURCE_LABEL: Record<CategorySource, string> = { rule: 'rule', ai: 'AI', manual: 'you', none: '—' };
 const COUNTED: Action[] = ['save', 'replace', 'keep_both'];
 
-function initialState(r: PreviewRow): RowState {
+export function initialPick(r: PreviewRow): RowState {
   return {
     categoryId: r.categoryId,
     categorySource: r.categorySource,
@@ -23,12 +25,15 @@ interface Props {
   categories: Category[];
   onCommit: (rows: CommitRow[]) => void;
   saving?: boolean;
+  /** Holds the choices outside this component, so they survive leaving the page. */
+  picks?: MutableRefObject<Picks | null>;
 }
 
-export default function ImportPreview({ preview, categories, onCommit, saving }: Props) {
-  const [state, setState] = useState<Record<string, RowState>>(
-    () => Object.fromEntries(preview.rows.map((r) => [r.key, initialState(r)])),
+export default function ImportPreview({ preview, categories, onCommit, saving, picks }: Props) {
+  const [state, setState] = useState<Picks>(
+    () => picks?.current ?? Object.fromEntries(preview.rows.map((r) => [r.key, initialPick(r)])),
   );
+  useEffect(() => { if (picks) picks.current = state; }, [picks, state]);
   const set = (key: string, patch: Partial<RowState>) => setState((s) => ({ ...s, [key]: { ...s[key], ...patch } }));
   const count = preview.rows.filter((r) => COUNTED.includes(state[r.key].action)).length;
 

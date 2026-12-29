@@ -123,11 +123,15 @@ export default function Import() {
       seenEntry.current = entry;
       written.current = null;
     }
-    if (inUrl === here) return;
+    if (inUrl === here) {
+      written.current = null;
+      return;
+    }
     const wanted = STEP[inUrl as keyof typeof STEP] as Step | undefined;
     if (followed && wanted !== undefined && available(wanted)) {
       if (wanted === STEP.columns) draft.openMapper();
       else setStep(wanted);
+      written.current = here; // StrictMode runs this twice before the step changes
       return;
     }
     if (written.current === here) return;
@@ -215,6 +219,11 @@ export default function Import() {
               </Group>
               <ErrorText error={runPreview.error ?? commit.error} />
               {runPreview.isPending && <Group gap="sm"><Loader size="sm" /><Text c="dimmed">Reading the file and suggesting categories…</Text></Group>}
+              {!!preview?.changed && (
+                <p className="banner" role="status">
+                  {`Your transactions changed since this preview, so ${preview.changed} row${preview.changed === 1 ? ' was' : 's were'} updated. Check and save again.`}
+                </p>
+              )}
               {preview && categories.data && (
                 <ImportPreview
                   key={draft.run}

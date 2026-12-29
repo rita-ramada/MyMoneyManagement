@@ -12,7 +12,7 @@ export type Picks = Record<string, RowState>;
 const SOURCE_LABEL: Record<CategorySource, string> = { rule: 'rule', ai: 'AI', manual: 'you', none: '—' };
 const COUNTED: Action[] = ['save', 'replace', 'keep_both'];
 
-function initialState(r: PreviewRow): RowState {
+export function initialPick(r: PreviewRow): RowState {
   return {
     categoryId: r.categoryId,
     categorySource: r.categorySource,
@@ -31,7 +31,7 @@ interface Props {
 
 export default function ImportPreview({ preview, categories, onCommit, saving, picks }: Props) {
   const [state, setState] = useState<Picks>(
-    () => picks?.current ?? Object.fromEntries(preview.rows.map((r) => [r.key, initialState(r)])),
+    () => picks?.current ?? Object.fromEntries(preview.rows.map((r) => [r.key, initialPick(r)])),
   );
   useEffect(() => { if (picks) picks.current = state; }, [picks, state]);
   const set = (key: string, patch: Partial<RowState>) => setState((s) => ({ ...s, [key]: { ...s[key], ...patch } }));

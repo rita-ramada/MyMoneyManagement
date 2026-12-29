@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { api, type ProfileInput } from '../../api';
-import type { Picks } from '../../components/ImportPreview';
+import { initialPick, type Picks } from '../../components/ImportPreview';
 import { useInvalidate } from '../../useInvalidate';
 
 export const STEP = { account: 0, file: 1, columns: 2, preview: 3, done: 4 } as const;
@@ -25,7 +25,34 @@ interface ImportFile { name: string; base64: string }
 interface PreviewRequest { run: number; accountId: number; profile: ProfileInput; file: ImportFile }
 interface FormatRequest { run: number; accountId: number; profile: ProfileInput; file: ImportFile }
 /** A preview with the account and file it was made from; saving uses these, never the current picks. */
-interface ReadyPreview { data: Preview; accountId: number; fileName: string }
+interface ReadyPreview {
+  data: Preview; accountId: number; profile: ProfileInput; file: ImportFile;
+  /** Rows that turned out different when saving, because transactions changed since. */
+  changed?: number;
+}
+
+/** The preview brought up to date with today's transactions. Choices stay, except where a row's status changed. */
+function bringUpToDate(old: Preview, now: Preview, picks: Picks): { data: Preview; picks: Picks; changed: number } {
+  const before = new Map(old.rows.map((r) => [r.key, r]));
+  const next: Picks = {};
+  let changed = 0;
+  const rows = now.rows.map((r) => {
+    const was = before.get(r.key);
+    const same = was?.status === r.status && was.matchedManual?.id === r.matchedManual?.id;
+    if (was && same) {
+      next[r.key] = picks[r.key] ?? initialPick(was);
+      return was;
+    }
+    changed += 1;
+    // Asked for without categorizing, so the category comes from the first preview.
+    const keepsCategory = was && was.status !== 'duplicate' && r.status !== 'duplicate';
+    const row = keepsCategory ? { ...r, categoryId: was.categoryId, categorySource: was.categorySource } : r;
+    const pick = keepsCategory ? picks[r.key] : undefined;
+    next[r.key] = { ...initialPick(row), ...(pick && { categoryId: pick.categoryId, categorySource: pick.categorySource }) };
+    return row;
+  });
+  return { data: { ...old, rows }, picks: next, changed };
+}
 
 /**
  * The import in progress. It lives above the routes, so leaving the Import page keeps it,
@@ -55,12 +82,23 @@ function useDraft() {
 
   const runPreview = useMutation({
     mutationFn: ({ accountId, profile, file: f }: PreviewRequest) => api.importPreview({ accountId, profile, fileBase64: f.base64 }),
-    onSuccess: (data, req) => { if (req.run === run.current) setPreview({ data, accountId: req.accountId, fileName: req.file.name }); },
+    onSuccess: (data, req) => { if (req.run === run.current) setPreview({ data, accountId: req.accountId, profile: req.profile, file: req.file }); },
   });
   const commit = useMutation({
-    mutationFn: ({ rows, from }: { rows: CommitRow[]; from: ReadyPreview }) =>
-      api.importCommit({ accountId: from.accountId, fileName: from.fileName, rows }),
-    onSuccess: (r) => {
+    mutationFn: async ({ rows, from }: { rows: CommitRow[]; from: ReadyPreview }) => {
+      // The import may have waited while transactions were added or deleted; saving old rows could store one twice.
+      const now = await api.importPreview({ accountId: from.accountId, profile: from.profile, fileBase64: from.file.base64, categorize: false });
+      const current = bringUpToDate(from.data, now, picks.current ?? {});
+      if (current.changed > 0) return { current };
+      return { saved: await api.importCommit({ accountId: from.accountId, fileName: from.file.name, rows }) };
+    },
+    onSuccess: ({ current, saved: r }, { from }) => {
+      if (current) {
+        run.current += 1; // shows the rows afresh, with the choices that still hold
+        picks.current = current.picks;
+        setPreview({ ...from, data: current.data, changed: current.changed });
+        return;
+      }
       forget();
       setFile(null); // saved: going back must not offer the same rows again
       setResult(r);
@@ -109,6 +147,7 @@ function useDraft() {
     runPreview, commit, saveFormat, openMapper, reset,
     pickAccount: (id: number) => { discard(); setPickedId(id); },
     leaveAccountStep: (accountId: number, profile: BankProfile | undefined) => {
+      setPickedId(accountId); // an only account may not stay the only one
       if (!file) setStep(STEP.file);
       else if (preview) setStep(STEP.preview);
       else proceed(accountId, profile, file);

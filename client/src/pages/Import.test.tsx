@@ -95,7 +95,6 @@ describe('Import', () => {
     await toFileStep();
     await dropCsv();
     await user.click(await screen.findByRole('button', { name: 'Save 1 transaction' }));
-    expect(m.importPreview).toHaveBeenCalledTimes(1);
     expect(m.importPreview).toHaveBeenCalledWith(expect.objectContaining({ accountId: 1, profile: profileInput }));
     expect(await screen.findByText(/Saved 1 transaction/)).toBeInTheDocument();
     expect(m.importCommit).toHaveBeenCalledWith(expect.objectContaining({ accountId: 1, fileName: 'nov.csv' }));
@@ -305,5 +304,37 @@ describe('an unfinished import', () => {
     await back();
     expect(await screen.findByLabelText('CSV file')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Save 1/ })).not.toBeInTheDocument();
+  });
+
+  test('transactions that changed since the preview are shown again before anything is saved', async () => {
+    m.importPreview.mockResolvedValue(previewOf('SHOP', 'CAFE'));
+    renderImport();
+    await user.selectOptions(await toPreview(), '1');
+    const mine = { ...row('CAFE'), id: 9, accountId: 1, merchantKey: 'CAFE', origin: 'manual', importBatchId: null, dedupeHash: 'x' };
+    m.importPreview.mockResolvedValue({ ...previewOf('SHOP', 'CAFE'), rows: [row('SHOP'), { ...row('CAFE'), status: 'possible_manual_match', matchedManual: mine }] });
+    await user.click(screen.getByRole('button', { name: 'Save 2 transactions' }));
+    expect(await screen.findByText(/changed since this preview/)).toBeInTheDocument();
+    expect(m.importCommit).not.toHaveBeenCalled();
+    expect(m.importPreview).toHaveBeenLastCalledWith(expect.objectContaining({ categorize: false })); // no second AI request
+    expect(screen.getByRole('combobox', { name: 'Category for SHOP' })).toHaveValue('1');
+    expect(screen.getByRole('combobox', { name: 'Action for CAFE' })).toHaveValue('skip');
+    await user.click(screen.getByRole('button', { name: 'Save 1 transaction' }));
+    await screen.findByText(/Saved 1 transaction/);
+    expect(m.importCommit.mock.calls[0][0].rows).toEqual([
+      expect.objectContaining({ key: 'SHOP', categoryId: 1, action: 'save' }), expect.objectContaining({ key: 'CAFE', action: 'skip' }),
+    ]);
+  });
+
+  test('keeps its account when a second one is added meanwhile', async () => {
+    const { queryClient } = renderImport();
+    await toPreview();
+    await goElsewhere();
+    queryClient.setQueryData(['accounts'], [main, fresh]);
+    m.listAccounts.mockResolvedValue([main, fresh]);
+    await menuImport();
+    await user.click(await screen.findByRole('button', { name: /Account/ }));
+    expect(screen.getByLabelText('Account', { selector: 'input' })).toHaveValue('Main');
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByRole('combobox', { name: 'Category for SHOP' })).toBeInTheDocument();
   });
 });

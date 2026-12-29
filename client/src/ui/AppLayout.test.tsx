@@ -64,3 +64,23 @@ describe('AppLayout', () => {
     await waitFor(() => expect(document.documentElement).toHaveAttribute('data-mantine-color-scheme', 'light'));
   });
 });
+
+describe('keyboard and screen reader', () => {
+  test('the first Tab offers to skip the menu', async () => {
+    renderWithProviders(<App />, { route: '/spending' });
+    await userEvent.tab();
+    const skip = screen.getByRole('link', { name: 'Skip to content' });
+    expect(skip).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByRole('main')).toHaveFocus();
+  });
+
+  test('each page has its own title, and following a link moves focus to its heading', async () => {
+    renderWithProviders(<App />, { route: '/' });
+    await waitFor(() => expect(document.title).toBe('Overview · MyMoneyManagement'));
+    expect(document.body).toHaveFocus(); // not on the first page: nothing was followed yet
+    await userEvent.click(rail().getByRole('link', { name: 'Net worth' }));
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Net worth' })).toHaveFocus());
+    expect(document.title).toBe('Net worth · MyMoneyManagement');
+  });
+});

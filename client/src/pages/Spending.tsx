@@ -9,7 +9,7 @@ import { formatEuros } from '../format';
 import { CardTitle } from '../ui/CardTitle';
 import { categoryColor } from '../ui/categoryColor';
 import { CategoryDot } from '../ui/CategoryDot';
-import { euroTick, legendText, longMonth, shortMonth, SingleMonthBars, tooltipItem, tooltipStyle } from '../ui/charts';
+import { euroTick, legendText, longMonth, shortMonth, SingleMonthBars, tooltipItem, tooltipStyle, TrendChart } from '../ui/charts';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorText } from '../ui/ErrorText';
 import { Money } from '../ui/Money';
@@ -107,23 +107,29 @@ function HistoryCard({ report: r }: { report: SpendingSummary }) {
         />
       )}
       {active.length > 1 && (
-        <ResponsiveContainer width="100%" height={280} initialDimension={{ width: 320, height: 280 }}>
-          <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 8 }} barGap={2} maxBarSize={48}>
-            <CartesianGrid vertical={false} stroke="var(--mm-border)" />
-            <XAxis dataKey="month" tickFormatter={shortMonth} stroke="var(--mm-muted)" tickLine={false} />
-            <YAxis tickFormatter={euroTick} stroke="var(--mm-muted)" tickLine={false} axisLine={false} width={70} />
-            <Tooltip
-              formatter={(v: number, name: string) => [formatEuros(v), name]}
-              labelFormatter={(m: string) => shortMonth(m)}
-              contentStyle={tooltipStyle} itemStyle={tooltipItem} isAnimationActive={false}
-              cursor={{ fill: 'var(--mm-accent-soft)' }}
-            />
-            <Legend formatter={legendText} />
-            <Bar isAnimationActive={false} dataKey="incomeCents" name="Income" fill="var(--series-1)" radius={[4, 4, 0, 0]} />
-            <Bar isAnimationActive={false} dataKey="expenseCents" name="Expenses" fill="var(--series-2)" radius={[4, 4, 0, 0]} />
-            <Line isAnimationActive={false} dataKey="netCents" name="Net" stroke="var(--series-3)" strokeWidth={2} dot={{ r: 4 }} />
-          </ComposedChart>
-        </ResponsiveContainer>
+        <TrendChart
+          title="Income vs expenses, last 12 months"
+          columns={['Income', 'Expenses', 'Net']}
+          rows={data.map((p) => ({ month: p.month, values: [p.incomeCents, p.expenseCents, p.netCents] }))}
+        >
+          <ResponsiveContainer width="100%" height={280} initialDimension={{ width: 320, height: 280 }}>
+            <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 8 }} barGap={2} maxBarSize={48}>
+              <CartesianGrid vertical={false} stroke="var(--mm-border)" />
+              <XAxis dataKey="month" tickFormatter={shortMonth} stroke="var(--mm-muted)" tickLine={false} />
+              <YAxis tickFormatter={euroTick} stroke="var(--mm-muted)" tickLine={false} axisLine={false} width={70} />
+              <Tooltip
+                formatter={(v: number, name: string) => [formatEuros(v), name]}
+                labelFormatter={(m: string) => shortMonth(m)}
+                contentStyle={tooltipStyle} itemStyle={tooltipItem} isAnimationActive={false}
+                cursor={{ fill: 'var(--mm-accent-soft)' }}
+              />
+              <Legend formatter={legendText} />
+              <Bar isAnimationActive={false} dataKey="incomeCents" name="Income" fill="var(--series-1)" radius={[4, 4, 0, 0]} />
+              <Bar isAnimationActive={false} dataKey="expenseCents" name="Expenses" fill="var(--series-2)" radius={[4, 4, 0, 0]} />
+              <Line isAnimationActive={false} dataKey="netCents" name="Net" stroke="var(--series-3)" strokeWidth={2} dot={{ r: 4 }} />
+            </ComposedChart>
+          </ResponsiveContainer>
+        </TrendChart>
       )}
     </Card>
   );

@@ -16,6 +16,8 @@ export function pagingFromParams(p: URLSearchParams): { page: number; pageSize: 
   };
 }
 
+const CONTROL_LABEL = { first: 'First page', previous: 'Previous page', next: 'Next page', last: 'Last page' };
+
 /** 1234 → "1 234". */
 const grouped = (n: number) => n.toLocaleString('en-GB').replace(/,/g, ' ');
 
@@ -30,7 +32,14 @@ export function TransactionsPager(props: {
   return (
     <Group justify="space-between" gap="sm" p="sm" wrap="wrap">
       <Text size="sm" c="dimmed">Showing {grouped(first)}–{grouped(last)} of {grouped(total)}</Text>
-      <Pagination size="sm" siblings={isPhone ? 0 : 1} value={page} total={Math.ceil(total / pageSize)} onChange={props.onPage} />
+      <Pagination
+        size="sm"
+        siblings={isPhone ? 0 : 1}
+        value={page}
+        total={Math.ceil(total / pageSize)}
+        onChange={props.onPage}
+        getControlProps={(control) => ({ 'aria-label': CONTROL_LABEL[control] })}
+      />
       <Group gap={6} wrap="nowrap">
         <Text size="sm" c="dimmed" component="label" htmlFor="tx-page-size">Rows</Text>
         <Select

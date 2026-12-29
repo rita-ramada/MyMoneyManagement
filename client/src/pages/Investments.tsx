@@ -8,7 +8,7 @@ import {
 import { api, exportUrls, type HoldingInput, type HoldingReportRow } from '../api';
 import { formatEuros, todayIso } from '../format';
 import { CardTitle } from '../ui/CardTitle';
-import { euroTick, legendText, shortMonth, SingleMonthBars, tooltipItem, tooltipStyle } from '../ui/charts';
+import { euroTick, legendText, shortMonth, SingleMonthBars, tooltipItem, tooltipStyle, TrendChart } from '../ui/charts';
 import { FormDialog, useCloseGuard, useConfirm, useDirty } from '../ui/dialogs';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorText } from '../ui/ErrorText';
@@ -269,28 +269,34 @@ function ValueChart({ rows }: { rows: HoldingReportRow[] }) {
         />
       )}
       {series.length > 1 && (
-        <ResponsiveContainer width="100%" height={280} initialDimension={{ width: 320, height: 280 }}>
-          <LineChart data={chartPoints(series)} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-            <CartesianGrid vertical={false} stroke="var(--mm-border)" />
-            <XAxis dataKey="month" tickFormatter={shortMonth} stroke="var(--mm-muted)" tickLine={false} />
-            <YAxis tickFormatter={euroTick} stroke="var(--mm-muted)" tickLine={false} axisLine={false} width={70} />
-            <Tooltip
-              formatter={(v: number, name: string) => [formatEuros(v), name]}
-              labelFormatter={(m: string) => shortMonth(m)}
-              contentStyle={tooltipStyle} itemStyle={tooltipItem} isAnimationActive={false}
-            />
-            <Legend formatter={legendText} />
-            <Line isAnimationActive={false} dataKey="contributed" name="Put in" stroke="var(--series-2)" strokeWidth={2} dot={false} type="stepAfter" />
-            <Line isAnimationActive={false}
-              dataKey="value" name="Value (dashed = estimated)" stroke="var(--series-1)" strokeWidth={2} strokeDasharray="5 4"
-              dot={(props: { cx?: number; cy?: number; payload?: { confirmed: boolean }; index?: number }) =>
-                props.payload?.confirmed
-                  ? <circle key={props.index} cx={props.cx} cy={props.cy} r={4} fill="var(--series-1)" stroke="var(--mm-card)" strokeWidth={2} />
-                  : <g key={props.index} />}
-            />
-            <Line isAnimationActive={false} dataKey="confirmedValue" stroke="var(--series-1)" strokeWidth={2} dot={false} legendType="none" connectNulls={false} name="Confirmed" />
-          </LineChart>
-        </ResponsiveContainer>
+        <TrendChart
+          title={`Value vs money put in: ${row.holding.name}`}
+          columns={['Put in', 'Value', 'Based on']}
+          rows={series.map((p) => ({ month: p.month, values: [p.contributedCents, p.valueCents, p.confirmed ? 'confirmed' : 'estimated'] }))}
+        >
+          <ResponsiveContainer width="100%" height={280} initialDimension={{ width: 320, height: 280 }}>
+            <LineChart data={chartPoints(series)} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+              <CartesianGrid vertical={false} stroke="var(--mm-border)" />
+              <XAxis dataKey="month" tickFormatter={shortMonth} stroke="var(--mm-muted)" tickLine={false} />
+              <YAxis tickFormatter={euroTick} stroke="var(--mm-muted)" tickLine={false} axisLine={false} width={70} />
+              <Tooltip
+                formatter={(v: number, name: string) => [formatEuros(v), name]}
+                labelFormatter={(m: string) => shortMonth(m)}
+                contentStyle={tooltipStyle} itemStyle={tooltipItem} isAnimationActive={false}
+              />
+              <Legend formatter={legendText} />
+              <Line isAnimationActive={false} dataKey="contributed" name="Put in" stroke="var(--series-2)" strokeWidth={2} dot={false} type="stepAfter" />
+              <Line isAnimationActive={false}
+                dataKey="value" name="Value (dashed = estimated)" stroke="var(--series-1)" strokeWidth={2} strokeDasharray="5 4"
+                dot={(props: { cx?: number; cy?: number; payload?: { confirmed: boolean }; index?: number }) =>
+                  props.payload?.confirmed
+                    ? <circle key={props.index} cx={props.cx} cy={props.cy} r={4} fill="var(--series-1)" stroke="var(--mm-card)" strokeWidth={2} />
+                    : <g key={props.index} />}
+              />
+              <Line isAnimationActive={false} dataKey="confirmedValue" stroke="var(--series-1)" strokeWidth={2} dot={false} legendType="none" connectNulls={false} name="Confirmed" />
+            </LineChart>
+          </ResponsiveContainer>
+        </TrendChart>
       )}
     </Card>
   );
@@ -307,14 +313,17 @@ function SplitCard({ title, data }: { title: string; data: { name: string; value
       <CardTitle>{title}</CardTitle>
       {total === 0 ? <EmptyState message="Nothing to show yet." /> : (
         <div className="split">
-          <ResponsiveContainer width="100%" height={180} initialDimension={{ width: 180, height: 180 }}>
-            <PieChart>
-              <Pie isAnimationActive={false} data={parts} dataKey="value" nameKey="name" innerRadius="62%" outerRadius="95%" stroke="var(--mm-card)" strokeWidth={2}>
-                {parts.map((d, i) => <Cell key={i} fill={d.color} />)}
-              </Pie>
-              <Tooltip formatter={(v: number, n: string) => [formatEuros(v), n]} contentStyle={tooltipStyle} itemStyle={tooltipItem} isAnimationActive={false} />
-            </PieChart>
-          </ResponsiveContainer>
+          {/* The list beside it has the same figures. */}
+          <div aria-hidden="true">
+            <ResponsiveContainer width="100%" height={180} initialDimension={{ width: 180, height: 180 }}>
+              <PieChart>
+                <Pie isAnimationActive={false} rootTabIndex={-1} data={parts} dataKey="value" nameKey="name" innerRadius="62%" outerRadius="95%" stroke="var(--mm-card)" strokeWidth={2}>
+                  {parts.map((d, i) => <Cell key={i} fill={d.color} />)}
+                </Pie>
+                <Tooltip formatter={(v: number, n: string) => [formatEuros(v), n]} contentStyle={tooltipStyle} itemStyle={tooltipItem} isAnimationActive={false} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
           <ul className="split-legend" aria-label={title}>
             {parts.map((d, i) => (
               <li key={i}>

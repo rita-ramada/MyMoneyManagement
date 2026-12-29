@@ -45,7 +45,7 @@ describe('NotificationsBell', () => {
     m.listTransactions.mockImplementation(async (f: { categoryId?: unknown }) =>
       f.categoryId === 'none' ? page(uncategorized) : page([tx({ id: 9, origin: 'import', date: isoDaysAgo(92) })]));
     renderBell();
-    const bell = screen.getByRole('button', { name: 'Notifications' });
+    const bell = screen.getByRole('button', { name: /^Notifications/ });
     await waitFor(() => expect(bell.parentElement).toHaveTextContent('2'));
     await userEvent.click(bell);
     expect(await screen.findByText('3 uncategorized transactions')).toBeInTheDocument();
@@ -57,7 +57,7 @@ describe('NotificationsBell', () => {
   test('the button itself says it opens a popup, and whether it is open', async () => {
     m.listTransactions.mockResolvedValue(page([]));
     renderBell();
-    const bell = screen.getByRole('button', { name: 'Notifications' });
+    const bell = screen.getByRole('button', { name: /^Notifications/ });
     expect(bell).toHaveAttribute('aria-haspopup', 'dialog');
     expect(bell).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(bell);
@@ -69,7 +69,7 @@ describe('NotificationsBell', () => {
       f.categoryId === 'none' ? page([]) : page([tx({ origin: 'import', date: isoDaysAgo(2) })]));
     renderBell();
     await waitFor(() => expect(m.listTransactions).toHaveBeenCalledTimes(2));
-    const bell = screen.getByRole('button', { name: 'Notifications' });
+    const bell = screen.getByRole('button', { name: /^Notifications/ });
     expect(bell.parentElement?.textContent).toBe('');
     await userEvent.click(bell);
     expect(await screen.findByText('All caught up')).toBeInTheDocument();
@@ -79,7 +79,7 @@ describe('NotificationsBell', () => {
     m.listTransactions.mockImplementation(async (f: { categoryId?: unknown }) =>
       f.categoryId === 'none' ? page([tx({ id: 1 })], 42) : page([tx({ id: 9, origin: 'import', date: isoDaysAgo(2) })], 500));
     renderBell();
-    await userEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Notifications/ }));
     expect(await screen.findByText('42 uncategorized transactions')).toBeInTheDocument();
     expect(m.listTransactions).toHaveBeenCalledWith({ categoryId: 'none' }, { pageSize: 1 });
     expect(m.listTransactions).toHaveBeenCalledWith({ origin: 'import' }, { pageSize: 1 });
@@ -89,7 +89,13 @@ describe('NotificationsBell', () => {
     m.listTransactions.mockRejectedValue(new Error('server down'));
     renderBell();
     await waitFor(() => expect(m.listTransactions).toHaveBeenCalled());
-    const bell = screen.getByRole('button', { name: 'Notifications' });
+    const bell = screen.getByRole('button', { name: /^Notifications/ });
     expect(bell.parentElement?.textContent).toBe('');
   });
+});
+
+test('its name says how many items are waiting', async () => {
+  m.listTransactions.mockResolvedValue(page([]));
+  renderBell();
+  expect(await screen.findByRole('button', { name: 'Notifications, 1 waiting' })).toBeInTheDocument();
 });

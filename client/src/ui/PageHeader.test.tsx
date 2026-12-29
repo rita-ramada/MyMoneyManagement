@@ -23,7 +23,7 @@ test('order on every page: page actions, then the bell, then "+ Import CSV"', ()
   renderWithProviders(<PageHeader title="Spending" actions={<button type="button">Export</button>} />, { route: '/spending' });
   expect(screen.getByRole('heading', { level: 1, name: 'Spending' })).toBeInTheDocument();
   const action = screen.getByRole('button', { name: 'Export' });
-  const bell = screen.getByRole('button', { name: 'Notifications' });
+  const bell = screen.getByRole('button', { name: /^Notifications/ });
   const importBtn = screen.getByRole('button', { name: '+ Import CSV' });
   expect(follows(action, bell)).toBe(true);
   expect(follows(bell, importBtn)).toBe(true);

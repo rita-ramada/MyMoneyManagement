@@ -4,7 +4,7 @@ import {
   IconChartPie, IconDots, IconHome, IconListDetails, IconMoon, IconSettings, IconSun, IconTrendingUp, IconUpload, IconWallet,
   type Icon,
 } from '@tabler/icons-react';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { PHONE_QUERY } from './breakpoints';
 
@@ -73,30 +73,35 @@ function MoreMenu() {
 
 export function AppLayout({ children }: { children: ReactNode }) {
   const isPhone = useMediaQuery(PHONE_QUERY) ?? false;
+  const main = useRef<HTMLElement>(null);
   return (
-    <AppShell
-      navbar={{ width: 72, breakpoint: 'sm', collapsed: { mobile: true } }}
-      footer={{ height: 64, collapsed: !isPhone }}
-      padding="lg"
-    >
-      <AppShell.Navbar aria-label="Main" className="rail">
-        <Box className="rail-logo" aria-hidden="true" />
-        {NAV_MAIN.map((i) => <RailLink key={i.to} item={i} />)}
-        <Box style={{ flex: 1 }} />
-        {NAV_BOTTOM.map((i) => <RailLink key={i.to} item={i} />)}
-        <Box className="rail-sep" />
-        <ColorSchemeToggle />
-      </AppShell.Navbar>
-      {isPhone && (
-        <AppShell.Footer aria-label="Mobile" component="nav" className="tabbar">
-          {NAV_MAIN.filter((i) => TAB_BAR.includes(i.to)).map((i) => <RailLink key={i.to} item={i} />)}
-          <MoreMenu />
-        </AppShell.Footer>
-      )}
-      <AppShell.Main>
-        {/* One centered column for every page; pages don't set their own width. */}
-        <Box data-testid="page-column" style={{ maxWidth: 1200, marginLeft: 'auto', marginRight: 'auto' }}>{children}</Box>
-      </AppShell.Main>
-    </AppShell>
+    <>
+      {/* Focused by hand: following "#content" would add a step to Back. */}
+      <a href="#content" className="skip-link" onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>Skip to content</a>
+      <AppShell
+        navbar={{ width: 72, breakpoint: 'sm', collapsed: { mobile: true } }}
+        footer={{ height: 64, collapsed: !isPhone }}
+        padding="lg"
+      >
+        <AppShell.Navbar aria-label="Main" className="rail">
+          <Box className="rail-logo" aria-hidden="true" />
+          {NAV_MAIN.map((i) => <RailLink key={i.to} item={i} />)}
+          <Box style={{ flex: 1 }} />
+          {NAV_BOTTOM.map((i) => <RailLink key={i.to} item={i} />)}
+          <Box className="rail-sep" />
+          <ColorSchemeToggle />
+        </AppShell.Navbar>
+        {isPhone && (
+          <AppShell.Footer aria-label="Mobile" component="nav" className="tabbar">
+            {NAV_MAIN.filter((i) => TAB_BAR.includes(i.to)).map((i) => <RailLink key={i.to} item={i} />)}
+            <MoreMenu />
+          </AppShell.Footer>
+        )}
+        <AppShell.Main id="content" ref={main} tabIndex={-1} style={{ outline: 'none' }}>
+          {/* One centered column for every page; pages don't set their own width. */}
+          <Box data-testid="page-column" style={{ maxWidth: 1200, marginLeft: 'auto', marginRight: 'auto' }}>{children}</Box>
+        </AppShell.Main>
+      </AppShell>
+    </>
   );
 }

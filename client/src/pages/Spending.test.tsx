@@ -155,3 +155,11 @@ describe('month and account in the address', () => {
     await waitFor(() => expect(m.spendingReport).toHaveBeenCalledWith(undefined, undefined));
   });
 });
+
+test('income and expenses over time can also be read as a table', async () => {
+  const oct = { month: '2026-10', incomeCents: 100, expenseCents: 500, netCents: -400 };
+  m.spendingReport.mockResolvedValue(report({ last12: [oct, report().last12[0]] }));
+  renderPage();
+  const table = await screen.findByRole('table', { name: 'Income vs expenses, last 12 months' });
+  expect(within(table).getAllByRole('row')[1]).toHaveTextContent(/October 2026.*1,00.*5,00.*-4,00/);
+});

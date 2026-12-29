@@ -83,6 +83,9 @@ tr.dim td { color: var(--mm-muted); }
 .add-form { background: var(--mm-body); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
 .rules-list { max-height: 60vh; overflow-y: auto; }
 
+.skip-link { position: fixed; top: 8px; left: 8px; z-index: 1000; padding: 8px 14px; border-radius: 10px; background: var(--mm-card); color: var(--mm-accent-text); border: 1px solid var(--mm-border); font-weight: 600; }
+.skip-link:not(:focus) { width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+
 /* App shell: icon rail (72px) and phone tab bar */
 .rail { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 0; background: var(--mm-card); border-color: var(--mm-border); }
 .rail-logo { width: 30px; height: 30px; border-radius: 9px; background: var(--mm-logo); margin-bottom: 12px; flex: none; }

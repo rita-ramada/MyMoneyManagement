@@ -61,7 +61,7 @@ describe('Transactions — locked page', () => {
     const exp = screen.getByRole('link', { name: 'Export CSV' });
     const add = screen.getByRole('button', { name: 'Add transaction' });
     const edit = screen.getByRole('button', { name: 'Edit' });
-    const bell = screen.getByRole('button', { name: 'Notifications' });
+    const bell = screen.getByRole('button', { name: /^Notifications/ });
     expect(follows(exp, add) && follows(add, edit) && follows(edit, bell)).toBe(true);
   });
 
@@ -352,4 +352,11 @@ test('changing page or rows per page goes back to the top of the list', async ()
   const card = screen.getByText('Mindpoint').closest('.mantine-Card-root');
   await waitFor(() => expect(scroll.mock.contexts).toContain(card));
   scroll.mockRestore();
+});
+
+test('the pager arrows have names', async () => {
+  m.listTransactions.mockResolvedValue({ rows, total: 120 });
+  renderPage();
+  expect(await screen.findByRole('button', { name: 'Next page' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled();
 });

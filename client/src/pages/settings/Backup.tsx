@@ -10,7 +10,7 @@ export function Backup() {
     <SectionCard title="Backup" hint="Saves a copy of the whole database on this computer.">
       <Button variant="default" onClick={() => backup.mutate()} loading={backup.isPending}>Back up database</Button>
       {backup.data && <Text size="sm" mt="sm" role="status" style={{ overflowWrap: 'anywhere' }}>Saved to <code>{backup.data.file}</code></Text>}
-      <ErrorText error={backup.error} />
+      <ErrorText error={backup.error} failed="Not backed up" />
     </SectionCard>
   );
 }

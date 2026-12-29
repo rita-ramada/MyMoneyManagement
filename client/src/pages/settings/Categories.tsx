@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { api } from '../../api';
 import { CategoryDot } from '../../ui/CategoryDot';
 import { ErrorText } from '../../ui/ErrorText';
+import { showDone } from '../../ui/toast';
 import { useInvalidate } from '../../useInvalidate';
 import { InlineRename, RowMenu } from './rows';
 import { SectionCard } from './SectionCard';
@@ -21,17 +22,17 @@ function AddCategory({ onDone }: { onDone: () => void }) {
   const [name, setName] = useState('');
   const [kind, setKind] = useState<CategoryKind>('expense');
   const create = useMutation({
-    mutationFn: () => api.createCategory({ name: name.trim(), kind }),
-    onSuccess: () => { invalidate('categories'); onDone(); },
+    mutationFn: (c: { name: string; kind: CategoryKind }) => api.createCategory(c),
+    onSuccess: (_saved, c) => { invalidate('categories'); onDone(); showDone('Category added', c.name); },
   });
   return (
-    <form className="add-form" onSubmit={(e) => { e.preventDefault(); if (name.trim()) create.mutate(); }}>
+    <form className="add-form" onSubmit={(e) => { e.preventDefault(); if (name.trim()) create.mutate({ name: name.trim(), kind }); }}>
       <Group gap="xs" align="end">
         <TextInput label="New category" size="xs" required autoFocus value={name} onChange={(e) => setName(e.currentTarget.value)} />
         <Select label="Kind" size="xs" w={130} allowDeselect={false} data={KINDS} value={kind} onChange={(v) => { if (v) setKind(v as CategoryKind); }} />
         <Button type="submit" variant="gradient" size="xs" disabled={!name.trim() || create.isPending}>Add category</Button>
       </Group>
-      <ErrorText error={create.error} />
+      <ErrorText error={create.error} save="Add category" />
     </form>
   );
 }
@@ -47,6 +48,7 @@ export function Categories() {
     onSuccess: (_data, saved) => {
       invalidate('categories', 'spending');
       setRenaming((current) => (current === saved.id ? null : current));
+      showDone('Category saved', saved.name);
     },
   });
   return (
@@ -56,7 +58,8 @@ export function Categories() {
       action={<Button variant="default" size="xs" aria-expanded={adding} onClick={() => setAdding(!adding)}>{adding ? 'Close' : '+ New category'}</Button>}
     >
       {adding && <AddCategory onDone={() => setAdding(false)} />}
-      <ErrorText error={categories.error ?? update.error} />
+      <ErrorText error={categories.error} retry />
+      <ErrorText error={update.error} failed="Not saved" />
       <ul className="list">
         {categories.data?.map((c) => (
           <li key={c.id} className="settings-row">

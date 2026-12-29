@@ -6,6 +6,7 @@ import { useState, type FormEvent } from 'react';
 import { api } from '../../api';
 import { formatEuros, todayIso } from '../../format';
 import { ErrorText } from '../../ui/ErrorText';
+import { showDone } from '../../ui/toast';
 import { DateField, EuroInput } from '../../ui/fields';
 import { useInvalidate } from '../../useInvalidate';
 import { SectionCard } from './SectionCard';
@@ -37,7 +38,7 @@ function EditAccount({ account, onDone }: { account: Account; onDone: () => void
     mutationFn: () => api.updateAccount(account.id, {
       name: name.trim(), bankProfileId: account.bankProfileId, openingBalanceCents: cents!, openingBalanceDate: date,
     }),
-    onSuccess: () => { invalidate('accounts', 'netWorth'); onDone(); },
+    onSuccess: () => { invalidate('accounts', 'netWorth'); onDone(); showDone('Account saved', name.trim()); },
   });
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (name.trim() && cents !== null) save.mutate(); }}>
@@ -46,7 +47,7 @@ function EditAccount({ account, onDone }: { account: Account; onDone: () => void
         <Button type="submit" variant="gradient" size="xs" disabled={!name.trim() || cents === null || save.isPending}>Save account</Button>
         <Button variant="default" size="xs" onClick={onDone}>Cancel</Button>
       </Group>
-      <ErrorText error={save.error} />
+      <ErrorText error={save.error} save="Save account" />
     </form>
   );
 }
@@ -58,7 +59,7 @@ function AddAccount({ onDone }: { onDone: () => void }) {
   const [date, setDate] = useState(todayIso());
   const create = useMutation({
     mutationFn: (v: Parameters<typeof api.createAccount>[0]) => api.createAccount(v),
-    onSuccess: () => { setName(''); setCents(null); invalidate('accounts', 'netWorth'); onDone(); },
+    onSuccess: (_saved, v) => { setName(''); setCents(null); invalidate('accounts', 'netWorth'); onDone(); showDone('Account added', v.name); },
   });
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -73,7 +74,7 @@ function AddAccount({ onDone }: { onDone: () => void }) {
           <Button type="submit" variant="gradient" size="xs" disabled={!name.trim() || create.isPending}>Add account</Button>
         </Group>
       </form>
-      <ErrorText error={create.error} />
+      <ErrorText error={create.error} save="Add account" />
     </div>
   );
 }
@@ -89,7 +90,7 @@ export function Accounts() {
       hint="The opening balance is what the account held at the start of that day, before any transactions on it."
       action={!none && <Button variant="default" size="xs" aria-expanded={adding} onClick={() => setAdding(!adding)}>{adding ? 'Close' : '+ New account'}</Button>}
     >
-      <ErrorText error={accounts.error} />
+      <ErrorText error={accounts.error} retry />
       {(adding || none) && <AddAccount onDone={() => setAdding(false)} />}
       <ul className="list">
         {accounts.data?.map((a) => (

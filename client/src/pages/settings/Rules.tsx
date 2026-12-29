@@ -1,3 +1,4 @@
+import type { Rule } from '@mmm/shared/src/types';
 import { ActionIcon, Button, Group, Text, TextInput } from '@mantine/core';
 import { IconPencil, IconSearch, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -8,6 +9,7 @@ import { CategoryDot } from '../../ui/CategoryDot';
 import { useConfirm } from '../../ui/dialogs';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorText } from '../../ui/ErrorText';
+import { showDone } from '../../ui/toast';
 import { useInvalidate } from '../../useInvalidate';
 import { SectionCard } from './SectionCard';
 
@@ -20,7 +22,10 @@ export function Rules() {
   const categories = useQuery({ queryKey: ['categories'], queryFn: api.listCategories });
   const [search, setSearch] = useState('');
   const [draft, setDraft] = useState<RuleDraft | null>(null);
-  const remove = useMutation({ mutationFn: (id: number) => api.deleteRule(id), onSuccess: () => invalidate('rules') });
+  const remove = useMutation({
+    mutationFn: (r: Rule) => api.deleteRule(r.id),
+    onSuccess: (_nothing, r) => { invalidate('rules'); showDone('Rule deleted', r.merchantKey); },
+  });
   const { ask, dialog } = useConfirm();
   const names = new Map(categories.data?.map((c) => [c.id, c.name]));
   // Rules written by hand first: they are few and cover the most.
@@ -37,7 +42,8 @@ export function Rules() {
     >
       {draft && categories.data && <RuleModal draft={draft} categories={categories.data} onClose={() => setDraft(null)} />}
       {dialog}
-      <ErrorText error={rules.error ?? remove.error} />
+      <ErrorText error={rules.error ?? categories.error} retry />
+      <ErrorText error={remove.error} failed="Not deleted" />
       {rules.data?.length === 0 && <EmptyState message="No rules yet. Correcting a category creates one, or add your own." />}
       {all.length > 0 && (
         <>
@@ -69,7 +75,7 @@ export function Rules() {
                   onClick={() => ask({
                     title: `Delete the rule for "${r.merchantKey}"?`,
                     message: "Transactions keep the category they have now. This can't be undone.",
-                    onConfirm: () => remove.mutate(r.id),
+                    onConfirm: () => remove.mutate(r),
                   })}
                 >
                   <IconTrash size={16} />

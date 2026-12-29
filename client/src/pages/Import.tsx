@@ -23,14 +23,16 @@ function Mapper({ accountId, fileBase64, initial, onChange, onSave, saving, erro
   const [draft, setDraft] = useState(initial);
   const [cells, setCells] = useState<string[][]>([]);
   const [sample, setSample] = useState<Preview | null>(null);
+  const [readError, setReadError] = useState<unknown>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
     api.importColumns({ fileBase64, delimiter: draft.delimiter, skipRows: draft.skipRows })
-      .then((r) => { if (live) setCells(r.cells); })
-      .catch(() => { if (live) setCells([]); });
+      .then((r) => { if (live) { setCells(r.cells); setReadError(null); } })
+      .catch((e: unknown) => { if (live) { setCells([]); setReadError(e); } });
     return () => { live = false; };
-  }, [fileBase64, draft.delimiter, draft.skipRows]);
+  }, [fileBase64, draft.delimiter, draft.skipRows, attempt]);
 
   useEffect(() => {
     if (!isProfileComplete({ ...draft, name: draft.name || 'draft' })) { setSample(null); return; }
@@ -45,8 +47,9 @@ function Mapper({ accountId, fileBase64, initial, onChange, onSave, saving, erro
 
   return (
     <>
+      <ErrorText error={readError} retry={() => setAttempt((n) => n + 1)} />
       <ColumnMapper cells={cells} initial={initial} onChange={(p) => { setDraft(p); onChange(p); }} onSave={onSave} saving={saving} />
-      <ErrorText error={error} />
+      <ErrorText error={error} save="Save bank format" />
       {sample && (
         <Card mt="md">
           <CardTitle>Sample with this mapping</CardTitle>
@@ -142,7 +145,7 @@ export default function Import() {
   return (
     <div className="page">
       <PageHeader title="Import bank CSV" />
-      <ErrorText error={accounts.error ?? profiles.error ?? categories.error} />
+      <ErrorText error={accounts.error ?? profiles.error ?? categories.error} retry />
       {accounts.isLoading && <Skeleton height={200} radius="lg" />}
 
       {accounts.data?.length === 0 && (
@@ -217,7 +220,9 @@ export default function Import() {
                 <CardTitle flush>Check and save</CardTitle>
                 {file && !commit.isPending && <Button variant="default" size="xs" onClick={draft.openMapper}>Change mapping</Button>}
               </Group>
-              <ErrorText error={runPreview.error ?? commit.error} />
+              {/* The request itself, so an answer for an older file is still ignored. */}
+              <ErrorText error={runPreview.error} retry={() => runPreview.mutate(runPreview.variables!)} />
+              <ErrorText error={commit.error} failed="Not saved" />
               {runPreview.isPending && <Group gap="sm"><Loader size="sm" /><Text c="dimmed">Reading the file and suggesting categories…</Text></Group>}
               {!!preview?.changed && (
                 <p className="banner" role="status">

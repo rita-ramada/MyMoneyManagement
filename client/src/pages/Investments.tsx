@@ -1,7 +1,7 @@
 import type { Holding, HoldingContribution, HoldingPoint } from '@mmm/shared/src/types';
 import { Button, Card, Group, Select, SimpleGrid, Skeleton, Stack, Text, TextInput } from '@mantine/core';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
   CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
@@ -12,6 +12,7 @@ import { euroTick, legendText, shortMonth, SingleMonthBars, tooltipItem, tooltip
 import { FormDialog, useCloseGuard, useConfirm, useDirty } from '../ui/dialogs';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorText } from '../ui/ErrorText';
+import { showDone } from '../ui/toast';
 import { DateField, EuroInput, PercentInput } from '../ui/fields';
 import { Money } from '../ui/Money';
 import { PageHeader } from '../ui/PageHeader';
@@ -38,15 +39,18 @@ function UpdateValue({ holding, onDone }: { holding: Holding; onDone: () => void
   const [date, setDate] = useState(todayIso());
   const [cents, setCents] = useState<number | null>(null);
   const cancel = useCloseGuard(useDirty({ date, cents }).dirty);
-  const save = useMutation({ mutationFn: () => api.addValuation(holding.id, { date, valueCents: cents! }), onSuccess: onDone });
+  const save = useMutation({
+    mutationFn: (valueCents: number) => api.addValuation(holding.id, { date, valueCents }),
+    onSuccess: (_saved, valueCents) => { onDone(); showDone('Value saved', `${holding.name}: ${formatEuros(valueCents)}`); },
+  });
   return (
-    <form onSubmit={(e) => { e.preventDefault(); if (cents !== null) save.mutate(); }}>
+    <form onSubmit={(e) => { e.preventDefault(); if (cents !== null) save.mutate(cents); }}>
       <Stack gap="sm">
         <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
           <DateField label="Date" required value={date} onChange={setDate} />
           <EuroInput label="Current value (€)" required data-autofocus cents={cents} onChange={setCents} />
         </SimpleGrid>
-        <ErrorText error={save.error} />
+        <ErrorText error={save.error} save="Save value" />
         <Group justify="flex-end">
           <Button variant="default" onClick={cancel}>Cancel</Button>
           <Button type="submit" variant="gradient" disabled={cents === null || save.isPending}>Save value</Button>
@@ -65,9 +69,14 @@ function Contributions({ holding }: { holding: Holding }) {
   const changed = () => invalidate('contributions', 'investments', 'netWorth');
   const add = useMutation({
     mutationFn: () => api.addContribution(holding.id, { kind, amountCents: cents!, effectiveFrom: from }),
-    onSuccess: () => { setCents(null); changed(); },
+    onSuccess: () => { setCents(null); changed(); showDone('Contribution added', holding.name); },
+    onMutate: (): void => remove.reset(),
   });
-  const remove = useMutation({ mutationFn: (id: number) => api.deleteContribution(id), onSuccess: changed });
+  const remove = useMutation({
+    mutationFn: (id: number) => api.deleteContribution(id),
+    onMutate: (): void => add.reset(),
+    onSuccess: () => { changed(); showDone('Contribution removed', holding.name); },
+  });
   const { ask, dialog } = useConfirm();
   useCloseGuard(cents !== null);
   const describe = (c: HoldingContribution) =>
@@ -76,6 +85,7 @@ function Contributions({ holding }: { holding: Holding }) {
     <>
       {dialog}
       <h3>Money put in</h3>
+      <ErrorText error={list.error} retry />
       <ul className="list">
         {list.data?.map((c) => (
           <li key={c.id} className="settings-row">
@@ -111,7 +121,8 @@ function Contributions({ holding }: { holding: Holding }) {
           <Button type="submit" variant="gradient" size="xs" disabled={cents === null || add.isPending}>Add</Button>
         </Group>
       </form>
-      <ErrorText error={add.error ?? remove.error} />
+      <ErrorText error={add.error} save="Add" />
+      <ErrorText error={remove.error} failed="Not removed" />
     </>
   );
 }
@@ -121,13 +132,14 @@ function Valuations({ holding }: { holding: Holding }) {
   const list = useQuery({ queryKey: ['valuations', holding.id], queryFn: () => api.listValuations(holding.id) });
   const remove = useMutation({
     mutationFn: (id: number) => api.deleteValuation(id),
-    onSuccess: () => invalidate('valuations', 'investments', 'netWorth'),
+    onSuccess: () => { invalidate('valuations', 'investments', 'netWorth'); showDone('Value removed', holding.name); },
   });
   const { ask, dialog } = useConfirm();
   return (
     <>
       {dialog}
       <h3>Values you entered</h3>
+      <ErrorText error={list.error} retry />
       {list.data?.length === 0 && <Text size="sm" c="dimmed">None yet. Use “Update value” on the card.</Text>}
       <ul className="list">
         {list.data?.map((v) => (
@@ -148,7 +160,7 @@ function Valuations({ holding }: { holding: Holding }) {
           </li>
         ))}
       </ul>
-      <ErrorText error={remove.error} />
+      <ErrorText error={remove.error} failed="Not removed" />
     </>
   );
 }
@@ -166,14 +178,31 @@ function ManageHolding({ holding, onDone }: { holding?: Holding; onDone: () => v
   const valid = name.trim() !== '' && percent !== null && inRange;
   const changed = () => invalidate('investments', 'netWorth');
   const save = useMutation({
-    mutationFn: () => {
-      const body: HoldingInput = { name: name.trim(), type, startDate, expectedAnnualReturn: Math.round(percent! * 1000) / 100000 };
-      return holding ? api.updateHolding(holding.id, body) : api.createHolding(body);
-    },
-    onSuccess: () => { changed(); if (!holding) onDone(); },
+    mutationFn: (body: HoldingInput) => (holding ? api.updateHolding(holding.id, body) : api.createHolding(body)),
+    onMutate: (): void => remove.reset(),
+    onSuccess: (_saved, body) => { changed(); showDone('Holding saved', body.name); if (!holding) onDone(); },
   });
-  const remove = useMutation({ mutationFn: () => api.deleteHolding(holding!.id), onSuccess: () => { changed(); onDone(); } });
-  const submit = (e: FormEvent) => { e.preventDefault(); if (valid) save.mutate(undefined, { onSuccess: markSaved }); };
+  const remove = useMutation({
+    mutationFn: () => api.deleteHolding(holding!.id),
+    onMutate: (): void => save.reset(),
+    onSuccess: () => { changed(); onDone(); showDone('Holding deleted', holding!.name); },
+  });
+  // An existing holding closes once its fields count as saved, so only something else left
+  // unsaved here (a typed contribution, or text added while it was saving) keeps it open.
+  const [justSaved, setJustSaved] = useState(false);
+  useEffect(() => {
+    if (!justSaved) return;
+    setJustSaved(false);
+    close();
+  }, [justSaved, close]);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!valid) return;
+    save.mutate(
+      { name: name.trim(), type, startDate, expectedAnnualReturn: Math.round(percent! * 1000) / 100000 },
+      { onSuccess: () => { if (holding) { markSaved(); setJustSaved(true); } } },
+    );
+  };
   return (
     <>
       {dialog}
@@ -191,7 +220,8 @@ function ManageHolding({ holding, onDone }: { holding?: Holding; onDone: () => v
               error={!inRange && 'Between -100 and 100'}
             />
           </SimpleGrid>
-          <ErrorText error={save.error ?? remove.error} />
+          <ErrorText error={save.error} save="Save holding" />
+          <ErrorText error={remove.error} failed="Not deleted" />
           <Group justify="flex-end">
             {holding && (
               <Button
@@ -386,7 +416,7 @@ export default function Investments() {
           </>
         )}
       />
-      <ErrorText error={report.error} />
+      <ErrorText error={report.error} retry />
       {report.isLoading && <Skeleton height={200} radius="lg" />}
       {report.data && rows.length === 0 && (
         <Card data-testid="no-holdings">

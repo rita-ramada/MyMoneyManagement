@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { api } from '../../api';
 import { useConfirm } from '../../ui/dialogs';
 import { ErrorText } from '../../ui/ErrorText';
+import { showDone } from '../../ui/toast';
 import { useInvalidate } from '../../useInvalidate';
 import { SectionCard } from './SectionCard';
 
@@ -18,19 +19,23 @@ export function AiAndPrivacy() {
     const p = pattern.trim().toUpperCase();
     if (!s || !p) return;
     if (s.transferPatterns.includes(p)) setPattern('');
-    else update.mutate({ transferPatterns: [...s.transferPatterns, p] }, { onSuccess: () => setPattern('') });
+    else update.mutate({ transferPatterns: [...s.transferPatterns, p] }, { onSuccess: () => { setPattern(''); showDone('Word added', p); } });
   };
   return (
     <SectionCard title="AI and privacy">
       {dialog}
-      <ErrorText error={settings.error ?? update.error} />
+      <ErrorText error={settings.error} retry />
+      <ErrorText error={update.error} failed="Not saved" />
       {s && (
         <>
           <Switch
             label="Use AI for transactions no rule covers"
             description={s.aiConfigured ? 'API key configured.' : 'No API key — add it to .env (ANTHROPIC_API_KEY) and restart.'}
             checked={s.aiEnabled}
-            onChange={(e) => update.mutate({ aiEnabled: e.currentTarget.checked })}
+            onChange={(e) => {
+              const aiEnabled = e.currentTarget.checked;
+              update.mutate({ aiEnabled }, { onSuccess: () => showDone(aiEnabled ? 'AI turned on' : 'AI turned off') });
+            }}
           />
           <Title order={3} fz="1rem" mt="lg" mb={4}>Never sent to the AI</Title>
           <Text size="sm" c="dimmed" mb="sm">Transfers whose description matches these words stay on this computer, because they usually contain names.</Text>
@@ -46,7 +51,10 @@ export function AiAndPrivacy() {
                   title: `Remove "${p}"?`,
                   message: 'Transactions with this word can then be sent to the AI.',
                   confirmLabel: 'Remove',
-                  onConfirm: () => update.mutate({ transferPatterns: s.transferPatterns.filter((x) => x !== p) }),
+                  onConfirm: () => update.mutate(
+                    { transferPatterns: s.transferPatterns.filter((x) => x !== p) },
+                    { onSuccess: () => showDone('Word removed', p) },
+                  ),
                 })}
               >
                 {p}

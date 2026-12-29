@@ -2,7 +2,7 @@ import type { Account, Category, Transaction } from '@mmm/shared/src/types';
 import { Button, Group, Radio, Select, SimpleGrid, Stack, TextInput } from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { api } from '../api';
+import { api, type TransactionInput } from '../api';
 import { todayIso } from '../format';
 import { categoryOptions } from '../ui/categoryOptions';
 import { ErrorText } from '../ui/ErrorText';
@@ -13,7 +13,7 @@ interface Props {
   accounts: Account[];
   categories: Category[];
   initial?: Transaction;
-  onSaved: () => void;
+  onSaved: (saved: { description: string; amountCents: number }) => void;
 }
 
 export default function AddTransactionForm({ accounts, categories, initial, onSaved }: Props) {
@@ -43,16 +43,15 @@ export default function AddTransactionForm({ accounts, categories, initial, onSa
   const valid = description.trim() !== '' && cents !== null && accountId > 0;
 
   const save = useMutation({
-    mutationFn: () => {
-      const body = { date, description: description.trim(), amountCents: cents!, categoryId };
-      return initial ? api.updateTransaction(initial.id, body) : api.createTransaction({ accountId, ...body });
-    },
-    onSuccess: () => onSaved(),
+    mutationFn: (body: Omit<TransactionInput, 'accountId'>) => (
+      initial ? api.updateTransaction(initial.id, body) : api.createTransaction({ accountId, ...body })
+    ),
+    onSuccess: (_saved, body) => onSaved(body),
   });
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (valid) save.mutate();
+    if (valid) save.mutate({ date, description: description.trim(), amountCents: cents!, categoryId });
   };
 
   return (
@@ -88,7 +87,7 @@ export default function AddTransactionForm({ accounts, categories, initial, onSa
             <Radio value="income" label="Income" />
           </Group>
         </Radio.Group>
-        <ErrorText error={save.error} />
+        <ErrorText error={save.error} save="Save transaction" />
         <Group justify="flex-end">
           <Button variant="default" onClick={cancel}>Cancel</Button>
           <Button type="submit" variant="gradient" disabled={!valid || save.isPending}>Save transaction</Button>

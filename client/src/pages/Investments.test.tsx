@@ -186,4 +186,20 @@ describe('Investments', () => {
     await userEvent.setup().click(within(empty).getByRole('button', { name: 'Add your first holding' }));
     expect(screen.getByRole('dialog', { name: /Add holding/ })).toBeInTheDocument();
   });
+
+  test('what is typed while a holding is being saved still counts as unsaved', async () => {
+    let finish!: (h: unknown) => void;
+    m.updateHolding.mockReturnValue(new Promise((r) => { finish = r; }));
+    renderPage();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Manage' }));
+    const name = screen.getByRole('textbox', { name: 'Name' });
+    await user.type(name, 'A');
+    await user.click(screen.getByRole('button', { name: 'Save holding' }));
+    await user.type(name, 'B');
+    finish(etf);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save holding' })).toBeEnabled());
+    await user.keyboard('{Escape}');
+    expect(await screen.findByRole('dialog', { name: 'Discard changes?' })).toBeInTheDocument();
+  });
 });

@@ -170,10 +170,10 @@ function ManageHolding({ holding, onDone }: { holding?: Holding; onDone: () => v
       const body: HoldingInput = { name: name.trim(), type, startDate, expectedAnnualReturn: Math.round(percent! * 1000) / 100000 };
       return holding ? api.updateHolding(holding.id, body) : api.createHolding(body);
     },
-    onSuccess: () => { changed(); if (holding) markSaved(); else onDone(); },
+    onSuccess: () => { changed(); if (!holding) onDone(); },
   });
   const remove = useMutation({ mutationFn: () => api.deleteHolding(holding!.id), onSuccess: () => { changed(); onDone(); } });
-  const submit = (e: FormEvent) => { e.preventDefault(); if (valid) save.mutate(); };
+  const submit = (e: FormEvent) => { e.preventDefault(); if (valid) save.mutate(undefined, { onSuccess: markSaved }); };
   return (
     <>
       {dialog}

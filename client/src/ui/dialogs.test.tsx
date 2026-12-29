@@ -1,7 +1,7 @@
-import { TextInput } from '@mantine/core';
-import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
+import { MantineProvider, TextInput } from '@mantine/core';
+import { render, screen, waitFor } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { renderWithProviders } from '../test-utils';
 import { FormDialog, useCloseGuard, useConfirm, useDirty } from './dialogs';
@@ -104,4 +104,28 @@ test.each([['kept mounted', true], ['removed', false]])('closing returns focus t
   await user.keyboard('{Escape}');
   await user.click(screen.getByRole('button', { name: 'Discard' }));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus());
+});
+
+test('a question left open when the form closes by itself does not come back', async () => {
+  const view = (opened: boolean) => <FormDialog opened={opened} title="Edit" onClose={() => {}}>{opened && <NameForm />}</FormDialog>;
+  const { rerender } = renderWithProviders(view(true));
+  await user.type(screen.getByLabelText('Name'), ' name');
+  await user.keyboard('{Escape}');
+  expect(discard()).toBeInTheDocument();
+  rerender(view(false)); // the save finished meanwhile
+  rerender(view(true));
+  expect(screen.getByLabelText('Name')).toHaveValue('Old');
+  expect(discard()).toBeNull();
+});
+
+test('a double click on Delete deletes once', async () => {
+  const onConfirm = vi.fn();
+  function Page() {
+    const { ask, dialog } = useConfirm();
+    return <><button type="button" onClick={() => ask({ title: 'Delete it?', message: '', onConfirm })}>Ask</button>{dialog}</>;
+  }
+  render(<MantineProvider><Page /></MantineProvider>); // with transitions, so the button is still there while fading
+  await user.click(screen.getByRole('button', { name: 'Ask' }));
+  await user.dblClick(await screen.findByRole('button', { name: 'Delete', hidden: true }));
+  expect(onConfirm).toHaveBeenCalledTimes(1);
 });

@@ -17,7 +17,8 @@ function ConfirmDialog({ opened, title, message, confirmLabel = 'Delete', cancel
       <Text size="sm" c="dimmed" mb="md">{message}</Text>
       <Group justify="flex-end">
         <Button variant="default" onClick={onCancel}>{cancelLabel}</Button>
-        <Button color="red" onClick={onConfirm}>{confirmLabel}</Button>
+        {/* Still clickable while fading out: a double click must not confirm twice. */}
+        <Button color="red" onClick={() => { if (opened) onConfirm(); }}>{confirmLabel}</Button>
       </Group>
     </Modal>
   );
@@ -41,7 +42,10 @@ export function useConfirm(): { ask: (q: Question) => void; dialog: ReactNode } 
   };
 }
 
-/** Whether a form's values differ from when it opened, or was last saved. */
+/**
+ * Whether a form's values differ from when it opened, or was last saved.
+ * `markSaved` marks the values of the render it comes from, so take it when submitting.
+ */
 export function useDirty(values: unknown): { dirty: boolean; markSaved: () => void } {
   const now = JSON.stringify(values);
   const [saved, setSaved] = useState(now);
@@ -76,7 +80,10 @@ export function FormDialog({ opened, title, onClose, size, children }: FormDialo
   useEffect(() => {
     if (!opened) return;
     const opener = document.activeElement;
-    return () => { if (opener instanceof HTMLElement) opener.focus({ preventScroll: true }); };
+    return () => {
+      setAsking(false);
+      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
+    };
   }, [opened]);
   const requestClose = () => { if (changed.current.size > 0) setAsking(true); else onClose(); };
   return (

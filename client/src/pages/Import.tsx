@@ -3,7 +3,7 @@ import { Button, Card, Group, Loader, Select, Skeleton, Stepper, Text } from '@m
 import { IconCircleCheck, IconUpload } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import { api, type ProfileInput } from '../api';
 import ColumnMapper, { defaultProfile, isProfileComplete } from '../components/ColumnMapper';
 import { CsvDropzone } from '../components/CsvDropzone';
@@ -107,27 +107,32 @@ export default function Import() {
   // The step is in the address too, so Back and Forward walk through the steps.
   const [params, setParams] = useSearchParams();
   const inUrl = params.get('step');
-  const lastInUrl = useRef<string | null>(null);
+  const { key: entry } = useLocation();
+  const arrivedBy = useNavigationType();
+  const seenEntry = useRef<string | null>(null);
+  // The router applies a new address a moment later; until then the old one is not a press of Back.
+  const written = useRef<string | null>(null);
   const loaded = !!accounts.data && !!profiles.data;
   useEffect(() => {
     if (!loaded) return;
-    if (inUrl !== lastInUrl.current) {
-      // Back, Forward or a link changed the address: follow it if that step has something to show.
-      lastInUrl.current = inUrl;
-      const wanted = STEP[inUrl as keyof typeof STEP] as Step | undefined;
-      if (wanted !== undefined && wanted !== step && available(wanted)) {
-        if (wanted === STEP.columns) draft.openMapper();
-        else setStep(wanted);
-        return;
-      }
-      if (inUrl !== STEP_KEYS[step]) {
-        lastInUrl.current = STEP_KEYS[step];
-        setParams({ step: STEP_KEYS[step] }, { replace: true });
-      }
-    } else if (inUrl !== STEP_KEYS[step]) {
-      lastInUrl.current = STEP_KEYS[step];
-      setParams({ step: STEP_KEYS[step] }, { replace: inUrl === null || step === STEP.done });
+    const here = STEP_KEYS[step];
+    const opened = seenEntry.current === null;
+    const moved = entry !== seenEntry.current;
+    const followed = moved && (opened || arrivedBy === 'POP');
+    if (moved) {
+      seenEntry.current = entry;
+      written.current = null;
     }
+    if (inUrl === here) return;
+    const wanted = STEP[inUrl as keyof typeof STEP] as Step | undefined;
+    if (followed && wanted !== undefined && available(wanted)) {
+      if (wanted === STEP.columns) draft.openMapper();
+      else setStep(wanted);
+      return;
+    }
+    if (written.current === here) return;
+    written.current = here;
+    setParams({ step: here }, { replace: followed || inUrl === null || step === STEP.done });
   });
 
   return (

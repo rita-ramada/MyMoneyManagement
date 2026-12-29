@@ -6,6 +6,7 @@ import { api } from '../api';
 import { todayIso } from '../format';
 import { categoryOptions } from '../ui/categoryOptions';
 import { ErrorText } from '../ui/ErrorText';
+import { useCloseGuard, useDirty } from '../ui/dialogs';
 import { DateField, EuroInput } from '../ui/fields';
 
 interface Props {
@@ -13,10 +14,9 @@ interface Props {
   categories: Category[];
   initial?: Transaction;
   onSaved: () => void;
-  onCancel?: () => void;
 }
 
-export default function AddTransactionForm({ accounts, categories, initial, onSaved, onCancel }: Props) {
+export default function AddTransactionForm({ accounts, categories, initial, onSaved }: Props) {
   const [accountId, setAccountId] = useState<number>(initial?.accountId ?? accounts[0]?.id ?? 0);
   const [date, setDate] = useState(initial?.date ?? todayIso());
   const [description, setDescription] = useState(initial?.description ?? '');
@@ -36,6 +36,8 @@ export default function AddTransactionForm({ accounts, categories, initial, onSa
     }, 300);
     return () => { live = false; clearTimeout(t); };
   }, [description]);
+
+  const cancel = useCloseGuard(useDirty({ accountId, date, description, amount, isIncome, categoryId }).dirty);
 
   const cents = !amount ? null : isIncome ? amount : -amount;
   const valid = description.trim() !== '' && cents !== null && accountId > 0;
@@ -88,7 +90,7 @@ export default function AddTransactionForm({ accounts, categories, initial, onSa
         </Radio.Group>
         <ErrorText error={save.error} />
         <Group justify="flex-end">
-          {onCancel && <Button variant="default" onClick={onCancel}>Cancel</Button>}
+          <Button variant="default" onClick={cancel}>Cancel</Button>
           <Button type="submit" variant="gradient" disabled={!valid || save.isPending}>Save transaction</Button>
         </Group>
       </Stack>

@@ -2,6 +2,7 @@ import { Button, Group, Pill, Switch, Text, TextInput, Title } from '@mantine/co
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../../api';
+import { useConfirm } from '../../ui/dialogs';
 import { ErrorText } from '../../ui/ErrorText';
 import { useInvalidate } from '../../useInvalidate';
 import { SectionCard } from './SectionCard';
@@ -11,6 +12,7 @@ export function AiAndPrivacy() {
   const settings = useQuery({ queryKey: ['settings'], queryFn: api.getSettings });
   const [pattern, setPattern] = useState('');
   const update = useMutation({ mutationFn: (v: Parameters<typeof api.updateSettings>[0]) => api.updateSettings(v), onSuccess: () => invalidate('settings') });
+  const { ask, dialog } = useConfirm();
   const s = settings.data;
   const addPattern = () => {
     const p = pattern.trim().toUpperCase();
@@ -20,6 +22,7 @@ export function AiAndPrivacy() {
   };
   return (
     <SectionCard title="AI and privacy">
+      {dialog}
       <ErrorText error={settings.error ?? update.error} />
       {s && (
         <>
@@ -39,7 +42,12 @@ export function AiAndPrivacy() {
                 withRemoveButton
                 disabled={update.isPending}
                 removeButtonProps={{ 'aria-label': `Remove ${p}`, 'aria-hidden': false, tabIndex: 0 }}
-                onRemove={() => update.mutate({ transferPatterns: s.transferPatterns.filter((x) => x !== p) })}
+                onRemove={() => ask({
+                  title: `Remove "${p}"?`,
+                  message: 'Transactions with this word can then be sent to the AI.',
+                  confirmLabel: 'Remove',
+                  onConfirm: () => update.mutate({ transferPatterns: s.transferPatterns.filter((x) => x !== p) }),
+                })}
               >
                 {p}
               </Pill>

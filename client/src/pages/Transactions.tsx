@@ -1,11 +1,12 @@
 import type { Transaction } from '@mmm/shared/src/types';
-import { Button, Card, Group, Modal, Skeleton, Text } from '@mantine/core';
+import { Button, Card, Skeleton } from '@mantine/core';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, exportUrls, type TransactionFilter } from '../api';
 import AddTransactionForm from '../components/AddTransactionForm';
 import { RuleModal, type RuleDraft } from '../components/RuleModal';
+import { FormDialog, useConfirm } from '../ui/dialogs';
 import { EmptyState } from '../ui/EmptyState';
 import { PageHeader } from '../ui/PageHeader';
 import { ErrorText } from '../ui/ErrorText';
@@ -33,7 +34,7 @@ export default function Transactions() {
   const [editMode, setEditMode] = useState(false);
   const [form, setForm] = useState<Transaction | 'new' | null>(null);
   const [ruleDraft, setRuleDraft] = useState<RuleDraft | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState<Transaction | null>(null);
+  const { ask, dialog } = useConfirm();
 
   const accounts = useQuery({ queryKey: ['accounts'], queryFn: api.listAccounts });
   const categories = useQuery({ queryKey: ['categories'], queryFn: api.listCategories });
@@ -85,7 +86,7 @@ export default function Transactions() {
     <>
       <Button component="a" href={exportUrls.transactions(filter)} download variant="default">Export CSV</Button>
       <Button variant="default" disabled={!accounts.data?.length} onClick={() => setForm('new')}>Add transaction</Button>
-      <Button variant={editMode ? 'light' : 'default'} onClick={() => { setEditMode((e) => !e); setConfirmDelete(null); }}>{editMode ? 'Done' : 'Edit'}</Button>
+      <Button variant={editMode ? 'light' : 'default'} onClick={() => setEditMode((e) => !e)}>{editMode ? 'Done' : 'Edit'}</Button>
     </>
   );
 
@@ -94,12 +95,11 @@ export default function Transactions() {
       <PageHeader title="Transactions" actions={actions} />
       <TransactionFilters filter={filter} accounts={accounts.data ?? []} categories={categories.data ?? []} onChange={setParam} />
 
-      <Modal
+      <FormDialog
         opened={form !== null && !!accounts.data && !!categories.data}
         onClose={() => setForm(null)}
         title={form === 'new' ? 'Add transaction' : 'Edit transaction'}
         size="lg"
-        centered
       >
         {form && accounts.data && categories.data && (
           <AddTransactionForm
@@ -108,10 +108,9 @@ export default function Transactions() {
             categories={categories.data}
             initial={form === 'new' ? undefined : form}
             onSaved={() => { setForm(null); changed(); }}
-            onCancel={() => setForm(null)}
           />
         )}
-      </Modal>
+      </FormDialog>
 
       {ruleDraft && categories.data && <RuleModal draft={ruleDraft} categories={categories.data} onClose={() => setRuleDraft(null)} />}
 
@@ -129,7 +128,11 @@ export default function Transactions() {
             onRecategorize={(t, categoryId) => recategorize.mutate({ id: t.id, categoryId })}
             onEdit={(t) => setForm(t)}
             onCreateRule={(t) => setRuleDraft({ text: t.merchantKey, categoryId: t.categoryId })}
-            onDelete={(t) => setConfirmDelete(t)}
+            onDelete={(t) => ask({
+              title: `Delete "${t.description}"?`,
+              message: "This can't be undone.",
+              onConfirm: () => remove.mutate(t.id),
+            })}
           />
         )}
         {!!txs.data?.rows.length && (
@@ -143,13 +146,7 @@ export default function Transactions() {
         )}
       </Card>
 
-      <Modal opened={confirmDelete !== null} onClose={() => setConfirmDelete(null)} title={`Delete "${confirmDelete?.description ?? ''}"?`} centered>
-        <Text size="sm" c="dimmed" mb="md">This can't be undone.</Text>
-        <Group justify="flex-end">
-          <Button variant="default" onClick={() => setConfirmDelete(null)}>Cancel</Button>
-          <Button color="red" onClick={() => { if (confirmDelete) remove.mutate(confirmDelete.id); setConfirmDelete(null); }}>Delete</Button>
-        </Group>
-      </Modal>
+      {dialog}
     </div>
   );
 }

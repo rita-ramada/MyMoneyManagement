@@ -163,6 +163,17 @@ describe('Transactions — add and edit form', () => {
     expect(within(dialog).getByRole('textbox', { name: 'Description' })).toHaveValue('');
   });
 
+  test('a half-filled transaction is not lost by leaving the form', async () => {
+    m.suggestCategory.mockResolvedValue({ categoryId: null });
+    renderPage();
+    await screen.findByText('Mindpoint');
+    await userEvent.click(screen.getByRole('button', { name: 'Add transaction' }));
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Description' }), 'Lunch');
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue('Lunch');
+  });
+
   test('editing a row opens the modal with that row', async () => {
     renderPage();
     await screen.findByText('Mindpoint');

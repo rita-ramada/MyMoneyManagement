@@ -1,7 +1,7 @@
-import type { Holding, HoldingPoint } from '@mmm/shared/src/types';
-import { Button, Card, Group, Modal, Select, SimpleGrid, Skeleton, Stack, Text, TextInput } from '@mantine/core';
+import type { Holding, HoldingContribution, HoldingPoint } from '@mmm/shared/src/types';
+import { Button, Card, Group, Select, SimpleGrid, Skeleton, Stack, Text, TextInput } from '@mantine/core';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent } from 'react';
 import {
   CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
@@ -9,6 +9,7 @@ import { api, exportUrls, type HoldingInput, type HoldingReportRow } from '../ap
 import { formatEuros, todayIso } from '../format';
 import { CardTitle } from '../ui/CardTitle';
 import { euroTick, legendText, shortMonth, SingleMonthBars, tooltipItem, tooltipStyle } from '../ui/charts';
+import { FormDialog, useCloseGuard, useConfirm, useDirty } from '../ui/dialogs';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorText } from '../ui/ErrorText';
 import { DateField, EuroInput, PercentInput } from '../ui/fields';
@@ -33,30 +34,25 @@ const CONTRIBUTION_KINDS = [
   { value: 'one_off', label: 'One-off' },
 ];
 
-function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  return <Modal opened onClose={onClose} title={title} size="lg" centered closeButtonProps={{ 'aria-label': 'Close' }}>{children}</Modal>;
-}
-
 function UpdateValue({ holding, onDone }: { holding: Holding; onDone: () => void }) {
   const [date, setDate] = useState(todayIso());
   const [cents, setCents] = useState<number | null>(null);
+  const cancel = useCloseGuard(useDirty({ date, cents }).dirty);
   const save = useMutation({ mutationFn: () => api.addValuation(holding.id, { date, valueCents: cents! }), onSuccess: onDone });
   return (
-    <Dialog title={`Update value — ${holding.name}`} onClose={onDone}>
-      <form onSubmit={(e) => { e.preventDefault(); if (cents !== null) save.mutate(); }}>
-        <Stack gap="sm">
-          <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
-            <DateField label="Date" required value={date} onChange={setDate} />
-            <EuroInput label="Current value (€)" required data-autofocus cents={cents} onChange={setCents} />
-          </SimpleGrid>
-          <ErrorText error={save.error} />
-          <Group justify="flex-end">
-            <Button variant="default" onClick={onDone}>Cancel</Button>
-            <Button type="submit" variant="gradient" disabled={cents === null || save.isPending}>Save value</Button>
-          </Group>
-        </Stack>
-      </form>
-    </Dialog>
+    <form onSubmit={(e) => { e.preventDefault(); if (cents !== null) save.mutate(); }}>
+      <Stack gap="sm">
+        <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
+          <DateField label="Date" required value={date} onChange={setDate} />
+          <EuroInput label="Current value (€)" required data-autofocus cents={cents} onChange={setCents} />
+        </SimpleGrid>
+        <ErrorText error={save.error} />
+        <Group justify="flex-end">
+          <Button variant="default" onClick={cancel}>Cancel</Button>
+          <Button type="submit" variant="gradient" disabled={cents === null || save.isPending}>Save value</Button>
+        </Group>
+      </Stack>
+    </form>
   );
 }
 
@@ -72,14 +68,30 @@ function Contributions({ holding }: { holding: Holding }) {
     onSuccess: () => { setCents(null); changed(); },
   });
   const remove = useMutation({ mutationFn: (id: number) => api.deleteContribution(id), onSuccess: changed });
+  const { ask, dialog } = useConfirm();
+  useCloseGuard(cents !== null);
+  const describe = (c: HoldingContribution) =>
+    c.kind === 'monthly' ? `${formatEuros(c.amountCents)} / month from ${c.effectiveFrom}` : `${formatEuros(c.amountCents)} once on ${c.effectiveFrom}`;
   return (
     <>
+      {dialog}
       <h3>Money put in</h3>
       <ul className="list">
         {list.data?.map((c) => (
           <li key={c.id} className="settings-row">
-            <Text size="sm">{c.kind === 'monthly' ? `${formatEuros(c.amountCents)} / month from ${c.effectiveFrom}` : `${formatEuros(c.amountCents)} once on ${c.effectiveFrom}`}</Text>
-            <Button variant="default" size="xs" onClick={() => remove.mutate(c.id)}>Remove</Button>
+            <Text size="sm">{describe(c)}</Text>
+            <Button
+              variant="default"
+              size="xs"
+              onClick={() => ask({
+                title: 'Remove this contribution?',
+                message: `${describe(c)}. The holding's gain and history change too. This can't be undone.`,
+                confirmLabel: 'Remove',
+                onConfirm: () => remove.mutate(c.id),
+              })}
+            >
+              Remove
+            </Button>
           </li>
         ))}
       </ul>
@@ -111,15 +123,28 @@ function Valuations({ holding }: { holding: Holding }) {
     mutationFn: (id: number) => api.deleteValuation(id),
     onSuccess: () => invalidate('valuations', 'investments', 'netWorth'),
   });
+  const { ask, dialog } = useConfirm();
   return (
     <>
+      {dialog}
       <h3>Values you entered</h3>
       {list.data?.length === 0 && <Text size="sm" c="dimmed">None yet. Use “Update value” on the card.</Text>}
       <ul className="list">
         {list.data?.map((v) => (
           <li key={v.id} className="settings-row">
             <Text size="sm">{formatEuros(v.valueCents)} on {v.date}</Text>
-            <Button variant="default" size="xs" onClick={() => { if (window.confirm(`Remove the value entered on ${v.date}?`)) remove.mutate(v.id); }}>Remove</Button>
+            <Button
+              variant="default"
+              size="xs"
+              onClick={() => ask({
+                title: 'Remove this value?',
+                message: `${formatEuros(v.valueCents)} on ${v.date}. This can't be undone.`,
+                confirmLabel: 'Remove',
+                onConfirm: () => remove.mutate(v.id),
+              })}
+            >
+              Remove
+            </Button>
           </li>
         ))}
       </ul>
@@ -134,6 +159,9 @@ function ManageHolding({ holding, onDone }: { holding?: Holding; onDone: () => v
   const [type, setType] = useState<Holding['type']>(holding?.type ?? 'etf');
   const [startDate, setStartDate] = useState(holding?.startDate ?? todayIso());
   const [percent, setPercent] = useState<number | null>(holding ? holding.expectedAnnualReturn * 100 : null);
+  const { dirty, markSaved } = useDirty({ name, type, startDate, percent });
+  const close = useCloseGuard(dirty);
+  const { ask, dialog } = useConfirm();
   const inRange = percent === null || Math.abs(percent) <= 100;
   const valid = name.trim() !== '' && percent !== null && inRange;
   const changed = () => invalidate('investments', 'netWorth');
@@ -145,9 +173,10 @@ function ManageHolding({ holding, onDone }: { holding?: Holding; onDone: () => v
     onSuccess: () => { changed(); if (!holding) onDone(); },
   });
   const remove = useMutation({ mutationFn: () => api.deleteHolding(holding!.id), onSuccess: () => { changed(); onDone(); } });
-  const submit = (e: FormEvent) => { e.preventDefault(); if (valid) save.mutate(); };
+  const submit = (e: FormEvent) => { e.preventDefault(); if (valid) save.mutate(undefined, { onSuccess: markSaved }); };
   return (
-    <Dialog title={holding ? `Edit ${holding.name}` : 'Add holding'} onClose={onDone}>
+    <>
+      {dialog}
       <form onSubmit={submit}>
         <Stack gap="sm">
           <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
@@ -165,18 +194,27 @@ function ManageHolding({ holding, onDone }: { holding?: Holding; onDone: () => v
           <ErrorText error={save.error ?? remove.error} />
           <Group justify="flex-end">
             {holding && (
-              <Button variant="subtle" color="red" mr="auto" onClick={() => { if (window.confirm(`Delete ${holding.name} and its history?`)) remove.mutate(); }}>
+              <Button
+                variant="subtle"
+                color="red"
+                mr="auto"
+                onClick={() => ask({
+                  title: `Delete "${holding.name}"?`,
+                  message: "Its contributions and values are deleted too. This can't be undone.",
+                  onConfirm: () => remove.mutate(),
+                })}
+              >
                 Delete holding
               </Button>
             )}
-            <Button variant="default" onClick={onDone}>{holding ? 'Close' : 'Cancel'}</Button>
+            <Button variant="default" onClick={close}>{holding ? 'Close' : 'Cancel'}</Button>
             <Button type="submit" variant="gradient" disabled={!valid || save.isPending}>Save holding</Button>
           </Group>
         </Stack>
       </form>
       {holding && <Contributions holding={holding} />}
       {holding && <Valuations holding={holding} />}
-    </Dialog>
+    </>
   );
 }
 
@@ -366,10 +404,14 @@ export default function Investments() {
       )}
 
       {updating && (
-        <UpdateValue holding={updating} onDone={() => { setUpdating(null); invalidate('investments', 'valuations', 'netWorth'); }} />
+        <FormDialog opened title={`Update value — ${updating.name}`} size="lg" onClose={() => setUpdating(null)}>
+          <UpdateValue holding={updating} onDone={() => { setUpdating(null); invalidate('investments', 'valuations', 'netWorth'); }} />
+        </FormDialog>
       )}
       {managing && (
-        <ManageHolding holding={managing === 'new' ? undefined : managing} onDone={() => setManaging(null)} />
+        <FormDialog opened title={managing === 'new' ? 'Add holding' : `Edit ${managing.name}`} size="lg" onClose={() => setManaging(null)}>
+          <ManageHolding holding={managing === 'new' ? undefined : managing} onDone={() => setManaging(null)} />
+        </FormDialog>
       )}
     </div>
   );

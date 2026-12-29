@@ -80,14 +80,73 @@ describe('Investments', () => {
   test('a wrong valuation can be seen and deleted in the manage dialog (final review I5)', async () => {
     m.listValuations.mockResolvedValue([{ id: 9, holdingId: 1, date: '2026-11-15', valueCents: 1200000 }]);
     m.deleteValuation.mockResolvedValue(undefined);
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     renderPage();
     const user = userEvent.setup();
     await user.click(within(await screen.findByRole('article')).getByRole('button', { name: 'Manage' }));
     const dialog = screen.getByRole('dialog');
     const item = (await within(dialog).findByText(/2026-11-15/)).closest('li')!;
     await user.click(within(item).getByRole('button', { name: 'Remove' }));
+    const ask = await screen.findByRole('dialog', { name: 'Remove this value?' });
+    expect(m.deleteValuation).not.toHaveBeenCalled();
+    await user.click(within(ask).getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(m.deleteValuation).toHaveBeenCalledWith(9));
+  });
+
+  test('removing a contribution asks first', async () => {
+    m.listContributions.mockResolvedValue([{ id: 4, holdingId: 1, kind: 'monthly', amountCents: 10000, effectiveFrom: '2026-01-01' }]);
+    m.deleteContribution.mockResolvedValue(undefined);
+    renderPage();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Manage' }));
+    await user.click(await screen.findByRole('button', { name: 'Remove' }));
+    const ask = await screen.findByRole('dialog', { name: 'Remove this contribution?' });
+    expect(m.deleteContribution).not.toHaveBeenCalled();
+    await user.click(within(ask).getByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(m.deleteContribution).toHaveBeenCalledWith(4));
+  });
+
+  test('deleting a holding asks first', async () => {
+    m.deleteHolding.mockResolvedValue(undefined);
+    renderPage();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Manage' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete holding' }));
+    const ask = await screen.findByRole('dialog', { name: 'Delete "Trading 212 ETFs"?' });
+    expect(m.deleteHolding).not.toHaveBeenCalled();
+    await user.click(within(ask).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(m.deleteHolding).toHaveBeenCalledWith(1));
+  });
+
+  test('a changed holding, a typed contribution or a typed value asks before closing', async () => {
+    renderPage();
+    const user = userEvent.setup();
+    const asksThenDiscard = async () => {
+      await user.keyboard('{Escape}');
+      expect(await screen.findByRole('dialog', { name: 'Discard changes?' })).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Discard' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    };
+    await user.click(await screen.findByRole('button', { name: 'Manage' }));
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), ' 2');
+    await asksThenDiscard();
+    await user.click(screen.getByRole('button', { name: 'Manage' }));
+    await user.type(screen.getByRole('textbox', { name: 'Contribution amount (€)' }), '50');
+    await asksThenDiscard();
+    await user.click(screen.getByRole('button', { name: 'Update value' }));
+    await user.type(screen.getByRole('textbox', { name: 'Current value (€)' }), '50');
+    await asksThenDiscard();
+  });
+
+  test('a saved holding closes without asking', async () => {
+    m.updateHolding.mockResolvedValue(etf);
+    renderPage();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Manage' }));
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), ' 2');
+    await user.click(screen.getByRole('button', { name: 'Save holding' }));
+    await waitFor(() => expect(m.updateHolding).toHaveBeenCalled());
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   test('the gain is signed and colored', async () => {
@@ -126,5 +185,21 @@ describe('Investments', () => {
     const empty = await screen.findByTestId('no-holdings');
     await userEvent.setup().click(within(empty).getByRole('button', { name: 'Add your first holding' }));
     expect(screen.getByRole('dialog', { name: /Add holding/ })).toBeInTheDocument();
+  });
+
+  test('what is typed while a holding is being saved still counts as unsaved', async () => {
+    let finish!: (h: unknown) => void;
+    m.updateHolding.mockReturnValue(new Promise((r) => { finish = r; }));
+    renderPage();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Manage' }));
+    const name = screen.getByRole('textbox', { name: 'Name' });
+    await user.type(name, 'A');
+    await user.click(screen.getByRole('button', { name: 'Save holding' }));
+    await user.type(name, 'B');
+    finish(etf);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save holding' })).toBeEnabled());
+    await user.keyboard('{Escape}');
+    expect(await screen.findByRole('dialog', { name: 'Discard changes?' })).toBeInTheDocument();
   });
 });

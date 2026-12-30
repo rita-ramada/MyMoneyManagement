@@ -58,7 +58,7 @@ export function HistoryCard({ report: r }: { report: SpendingSummary }) {
           <ResponsiveContainer width="100%" height={280} initialDimension={{ width: 320, height: 280 }}>
             <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 8 }} barGap={2} maxBarSize={48}>
               <CartesianGrid vertical={false} stroke="var(--mm-border)" />
-              <XAxis dataKey="month" tickFormatter={shortMonth} stroke="var(--mm-muted)" tickLine={false} />
+              <XAxis dataKey="month" interval="equidistantPreserveStart" tickFormatter={shortMonth} stroke="var(--mm-muted)" tickLine={false} />
               <YAxis tickFormatter={euroTick} stroke="var(--mm-muted)" tickLine={false} axisLine={false} width={70} />
               <Tooltip content={<MonthTooltip />} isAnimationActive={false} cursor={{ fill: 'var(--mm-accent-soft)' }} />
               <Legend formatter={legendText} />

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { useLocation } from 'react-router-dom';
 import { pickOption, renderWithProviders } from '../test-utils';
 import { api } from '../api';
+import { PHONE_QUERY } from '../ui/breakpoints';
 import Spending from './Spending';
 import { MonthTooltip, sinceFirstData } from './spending/HistoryCard';
 
@@ -230,6 +231,20 @@ test('top merchants with their share of everything paid', async () => {
   await loaded();
   const rows = within(card('Top merchants')).getAllByRole('row').map((r) => [...r.children].map(text));
   expect(rows).toEqual([['Merchant', 'Share', 'Payments', 'Spent'], ['CONTINENTE LISBOA', '38%', '4', '180,00 €']]);
+});
+
+test('at phone width the share and payments go under the merchant', async () => {
+  const original = window.matchMedia;
+  window.matchMedia = ((q: string) => ({ ...original(q), matches: q === PHONE_QUERY })) as typeof window.matchMedia;
+  try {
+    m.spendingReport.mockResolvedValue(report({ topMerchants: [...report().topMerchants, { merchantKey: 'CAFE', cents: 100, count: 1 }] }));
+    renderPage();
+    await loaded();
+    const rows = within(card('Top merchants')).getAllByRole('row').map((r) => [...r.children].map(text));
+    expect(rows).toEqual([['Merchant', 'Spent'], ['CONTINENTE LISBOA38% · 4 payments', '180,00 €'], ['CAFE<1% · 1 payment', '1,00 €']]);
+  } finally {
+    window.matchMedia = original;
+  }
 });
 
 test('read in this order: top card, ring, chart, merchants', async () => {

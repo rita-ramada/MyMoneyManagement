@@ -92,6 +92,8 @@ tr.dim td { color: var(--mm-muted); }
 .month-pick:hover { background: var(--mm-hover); }
 .month-pick[aria-pressed='true'] { background: var(--mm-accent-soft); color: var(--mm-accent-text); font-weight: 500; }
 .month-pick[aria-pressed='true'] .month-pick-number { font-weight: 400; }
+/* Five of them on the narrowest phones */
+@media (max-width: 359px) { .month-strip { gap: 0; } .month-pick { min-width: 0; padding: 4px 8px; } }
 .trend-months { position: relative; height: 18px; margin-top: 4px; font-size: 12px; color: var(--mm-muted); }
 .trend-months span { position: absolute; }
 .home-row { border-bottom: 1px solid var(--mm-border); }
@@ -106,11 +108,11 @@ tr.dim td { color: var(--mm-muted); }
 .spending-grid > * { grid-column: 2; min-width: 0; }
 .spending-grid > .spending-ring { grid-column: 1; grid-row: 1 / span 3; }
 @media (max-width: 1100px) { .spending-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } .spending-grid > *, .spending-grid > .spending-ring { grid-column: 1; grid-row: auto; } }
-.spending-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 24px; }
+.spending-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 12px; }
 .spending-months { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
-.spending-pickers { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.spending-pickers > * { width: 170px; }
-@media (max-width: 47.99em) { .spending-pickers { width: 100%; } .spending-pickers > * { flex: 1 1 130px; width: auto; min-width: 0; } }
+.spending-pickers { flex: 1 1 306px; max-width: 348px; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.spending-pickers > * { flex: 1 1 130px; min-width: 0; }
+@media (max-width: 47.99em) { .spending-pickers { max-width: none; flex-basis: 100%; } }
 .spending-figures { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 36px; margin-top: 18px; }
 .spending-list { margin-top: 16px; }
 .spending-group { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--mm-border); }

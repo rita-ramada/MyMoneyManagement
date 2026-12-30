@@ -46,7 +46,7 @@ export function RingPanel({ report: r, current, accountId }: Props) {
           <RingList parts={other} showChange={showChange} label="Without spending" firstRank={null} />
         </>
       )}
-      <Button component={Link} to={transactionsLink(r.month, accountId)} fullWidth size="md" mt="md">{`See ${monthName(r.month)}'s transactions`}</Button>
+      <Button component={Link} to={transactionsLink(r.month, accountId)} fullWidth size="md" px="xs" mt="md">{`See ${monthName(r.month)}'s transactions`}</Button>
     </Card>
   );
 }

@@ -67,7 +67,7 @@ tr.dim td { color: var(--mm-muted); }
 
 /* Top bar */
 .page-header { background: var(--mm-card); border: 1px solid var(--mm-border); border-radius: 34px; box-shadow: var(--mm-shadow); padding: 9px 9px 9px 26px; }
-@media (max-width: 47.99em) { .page-header { padding-left: 20px; } }
+@media (max-width: 47.99em) { .page-header { padding: 12px 12px 12px 20px; } }
 
 /* Headline amounts */
 .big-money { display: block; font-size: 54px; font-weight: 300; line-height: 1.1; letter-spacing: -0.02em; white-space: nowrap; }
@@ -102,6 +102,8 @@ tr.dim td { color: var(--mm-muted); }
 .mapper p:last-child { margin-bottom: 0; }
 /* On phones only the current step shows its label (screen readers get all), so the steps stay on one line. */
 @media (max-width: 47.99em) { .import-steps button:not([data-progress]) > :last-child { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+
+.mantine-Stepper-stepIcon:not([data-completed]) { background: var(--mm-hover); }
 
 /* Settings */
 .icon-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; justify-items: center; }

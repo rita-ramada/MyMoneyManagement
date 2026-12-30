@@ -46,7 +46,8 @@ export function TopCard({ month, current, accountId, accounts, report: r, onMont
         </div>
       </div>
       {r && (
-        <div className="spending-figures">
+        // Hidden, keeping its place, while it still holds another month than the one chosen above.
+        <div className="spending-figures" style={{ visibility: r.month === month ? undefined : 'hidden' }}>
           <Figure testId="figure-income" label="Income" cents={r.totalIncomeCents} />
           <Figure testId="figure-net" label="Net (saved)" cents={r.totalIncomeCents - r.totalExpenseCents} colorBySign />
           <Figure testId="figure-invested" label="Invested" cents={r.investedCents} />

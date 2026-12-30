@@ -50,6 +50,11 @@ describe('RingList', () => {
     expect(rows()).toEqual(['Groceries93% · ▲ 4%93,00 €', 'Fees7% · new7,00 €']);
   });
 
+  test('a name that is cut off can be read in full by pointing at it', () => {
+    renderWithProviders(<RingList parts={parts} showChange />);
+    expect(screen.getByText('Groceries')).toHaveAttribute('title', 'Groceries');
+  });
+
   test('no change while the month is not over', () => {
     renderWithProviders(<RingList parts={parts} showChange={false} />);
     expect(rows()).toEqual(['Groceries93%93,00 €', 'Fees7%7,00 €']);

@@ -284,8 +284,24 @@ describe('month and account in the address', () => {
     expect(screen.getByTestId('address')).toHaveTextContent('?accountId=2&month=2026-10');
     expect(m.spendingReport).toHaveBeenLastCalledWith('2026-10', 2);
     expect(card('Where it went')).toHaveTextContent('November 2026');
+    // The top card has October chosen, so November's income can't stand there.
+    expect(screen.getByTestId('figure-income')).not.toBeVisible();
     arrive(report({ month: '2026-10' }));
     await waitFor(() => expect(card('Where it went')).toHaveTextContent('October 2026'));
+    expect(screen.getByTestId('figure-income')).toBeVisible();
+  });
+
+  test('a month that fails after another one leaves no figures, but the months to choose from', async () => {
+    renderPage();
+    await loaded();
+    m.spendingReport.mockRejectedValue(new Error('boom'));
+    await userEvent.click(screen.getByRole('button', { name: 'October 2026' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByTestId('figure-income')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Where it went' })).not.toBeInTheDocument();
+    m.spendingReport.mockResolvedValue(report());
+    await userEvent.click(screen.getByRole('button', { name: 'November 2026' }));
+    expect(await screen.findByTestId('figure-income')).toBeVisible();
   });
 
   test("another account never shows the last one's figures", async () => {

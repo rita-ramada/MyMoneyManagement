@@ -69,7 +69,7 @@ export function RingList({ parts, showChange, label = 'Spending by category', fi
         <li key={p.key}>
           <CategoryIcon categoryId={p.categoryId} rest={p.isRest} rank={firstRank === null ? undefined : firstRank + i} size={40} />
           <div className="ring-list-name">
-            <Text size="sm" fw={500} truncate>{p.name}</Text>
+            <Text size="sm" fw={500} truncate title={p.name}>{p.name}</Text>
             <Text size="xs" c="dimmed">{detail(p, showChange)}</Text>
           </div>
           <Money cents={p.cents} />

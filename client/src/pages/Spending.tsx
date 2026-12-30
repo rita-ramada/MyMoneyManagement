@@ -10,19 +10,13 @@ import { formatEuros } from '../format';
 import { CardTitle } from '../ui/CardTitle';
 import { CategoryIcon } from '../ui/CategoryIcon';
 import { euroTick, legendText, longMonth, shortMonth, SingleMonthBars, tooltipItem, tooltipStyle, TrendChart } from '../ui/charts';
+import { deltaLabel } from '../ui/deltaLabel';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorText } from '../ui/ErrorText';
 import { FilterBar } from '../ui/FilterBar';
 import { Money } from '../ui/Money';
 import { PageHeader } from '../ui/PageHeader';
 import { StatCard } from '../ui/StatCard';
-
-export function deltaLabel(cents: number, prevCents: number): string {
-  if (prevCents === 0) return cents > 0 ? 'new' : '—';
-  const pct = Math.round(((cents - prevCents) / prevCents) * 100);
-  if (pct === 0) return '0%';
-  return `${pct > 0 ? '▲' : '▼'} ${Math.abs(pct)}%`;
-}
 
 type MonthTotals = SpendingSummary['last12'][number];
 const hasData = (p: MonthTotals) => p.incomeCents !== 0 || p.expenseCents !== 0;

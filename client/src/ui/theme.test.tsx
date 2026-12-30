@@ -90,6 +90,7 @@ describe('text contrast (WCAG AA, 4.5:1)', () => {
     ['--mm-accent-text', '--mm-accent-soft'],
     ['--mm-warn-text', '--mm-warn-bg'],
     ['--mm-on-btn', '--mm-btn'],
+    ...[1, 2, 3, 4, 5, 6].map((n) => [`--rank-on-${n}`, `--rank-${n}`]),
   ];
   // Not --mm-chart-accent: the approved apricot is 2.6:1 on white. What it shows is always written out too.
   test.each(['light', 'dark'] as const)('%s: chart colors stand out from the card (3:1)', (s) => {

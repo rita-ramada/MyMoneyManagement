@@ -1,5 +1,5 @@
 import type {
-  Account, BankProfile, Category, CommitRow, Holding, HoldingContribution, HoldingPoint, HoldingValuation,
+  Account, BankProfile, Category, CategoryInput, CommitRow, Holding, HoldingContribution, HoldingPoint, HoldingValuation,
   ImportPreview, Rule, RuleInput, SavedRule, SpendingSummary, Transaction, TransactionPage,
 } from '@mmm/shared/src/types';
 
@@ -74,8 +74,8 @@ export const api = {
   deleteBankProfile: (id: number) => call<void>('DELETE', `/bank-profiles/${id}`),
 
   listCategories: () => call<Category[]>('GET', '/categories'),
-  createCategory: (c: Omit<Category, 'id'>) => call<Category>('POST', '/categories', c),
-  updateCategory: (id: number, c: Omit<Category, 'id'>) => call<Category>('PUT', `/categories/${id}`, c),
+  createCategory: (c: CategoryInput) => call<Category>('POST', '/categories', c),
+  updateCategory: (id: number, c: CategoryInput) => call<Category>('PUT', `/categories/${id}`, c),
 
   listRules: () => call<Rule[]>('GET', '/rules'),
   createRule: (r: RuleInput) => call<SavedRule>('POST', '/rules', r),

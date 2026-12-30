@@ -23,7 +23,7 @@ beforeEach(() => {
   m.listAccounts.mockResolvedValue([]);
   m.listAccounts.mockResolvedValue([]);
   m.listBankProfiles.mockResolvedValue([]);
-  m.listCategories.mockResolvedValue([{ id: 1, name: 'Groceries', kind: 'expense' }]);
+  m.listCategories.mockResolvedValue([{ id: 1, name: 'Groceries', kind: 'expense', icon: null }]);
   m.listRules.mockResolvedValue([]);
   m.getSettings.mockResolvedValue({ transferPatterns: ['TRF'], aiEnabled: true, aiConfigured: false });
 });
@@ -109,7 +109,7 @@ describe('Settings', () => {
   });
 
   test('changing one kind keeps a rename in progress on another category', async () => {
-    m.listCategories.mockResolvedValue([{ id: 1, name: 'Groceries', kind: 'expense' }, { id: 2, name: 'Travel', kind: 'expense' }]);
+    m.listCategories.mockResolvedValue([{ id: 1, name: 'Groceries', kind: 'expense', icon: null }, { id: 2, name: 'Travel', kind: 'expense', icon: null }]);
     m.updateCategory.mockResolvedValue({});
     renderPage('categories');
     const user = userEvent.setup();
@@ -136,7 +136,7 @@ describe('Settings', () => {
   });
 
   test('rules are searched by merchant (ignoring accents) or category, and deleted one by one', async () => {
-    m.listCategories.mockResolvedValue([{ id: 1, name: 'Groceries', kind: 'expense' }, { id: 2, name: 'Eating Out', kind: 'expense' }]);
+    m.listCategories.mockResolvedValue([{ id: 1, name: 'Groceries', kind: 'expense', icon: null }, { id: 2, name: 'Eating Out', kind: 'expense', icon: null }]);
     m.listRules.mockResolvedValue([
       { id: 10, matchType: 'exact', merchantKey: 'CONTINENTE LISBOA', categoryId: 1, createdAt: '' },
       { id: 11, matchType: 'exact', merchantKey: 'CAFE CENTRAL', categoryId: 2, createdAt: '' },

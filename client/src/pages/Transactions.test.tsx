@@ -17,7 +17,7 @@ const norm = (s: string | null) => (s ?? '').replace(/\s/g, ' ');
 const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
 const santander: Account = { id: 1, name: 'Santander', bankProfileId: 1, openingBalanceCents: 0, openingBalanceDate: '2026-01-01' };
-const categories: Category[] = [{ id: 1, name: 'Groceries', kind: 'expense' }, { id: 2, name: 'Salary', kind: 'income' }];
+const categories: Category[] = [{ id: 1, name: 'Groceries', kind: 'expense', icon: null }, { id: 2, name: 'Salary', kind: 'income', icon: null }];
 const tx = (p: Partial<Transaction>): Transaction => ({
   id: 1, accountId: 1, date: '2026-08-10', description: 'X', merchantKey: 'X', amountCents: -100,
   categoryId: null, categorySource: 'manual', origin: 'import', importBatchId: 1, dedupeHash: 'h', ...p,

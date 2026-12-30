@@ -78,7 +78,7 @@ beforeEach(() => {
   m.listTransactions.mockResolvedValue({ rows: [], total: 0 });
   m.listAccounts.mockResolvedValue([main]);
   m.listBankProfiles.mockResolvedValue([profile]);
-  m.listCategories.mockResolvedValue([{ id: 1, name: 'Groceries', kind: 'expense' }]);
+  m.listCategories.mockResolvedValue([{ id: 1, name: 'Groceries', kind: 'expense', icon: null }]);
   m.importPreview.mockResolvedValue(previewOf('SHOP'));
   m.importColumns.mockResolvedValue({ cells: [['Date', 'Text', 'Amount'], ['05/11/2026', 'SHOP', '-1,00']] });
   m.importCommit.mockResolvedValue({ batchId: 1, saved: 1, skipped: 0 });

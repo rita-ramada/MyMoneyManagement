@@ -6,23 +6,17 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '../api';
-import { formatEuros } from '../format';
+import { formatEuros, shiftMonth } from '../format';
 import { CardTitle } from '../ui/CardTitle';
 import { CategoryIcon } from '../ui/CategoryIcon';
 import { euroTick, legendText, longMonth, shortMonth, SingleMonthBars, tooltipItem, tooltipStyle, TrendChart } from '../ui/charts';
+import { deltaLabel } from '../ui/deltaLabel';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorText } from '../ui/ErrorText';
 import { FilterBar } from '../ui/FilterBar';
 import { Money } from '../ui/Money';
 import { PageHeader } from '../ui/PageHeader';
 import { StatCard } from '../ui/StatCard';
-
-export function deltaLabel(cents: number, prevCents: number): string {
-  if (prevCents === 0) return cents > 0 ? 'new' : '—';
-  const pct = Math.round(((cents - prevCents) / prevCents) * 100);
-  if (pct === 0) return '0%';
-  return `${pct > 0 ? '▲' : '▼'} ${Math.abs(pct)}%`;
-}
 
 type MonthTotals = SpendingSummary['last12'][number];
 const hasData = (p: MonthTotals) => p.incomeCents !== 0 || p.expenseCents !== 0;
@@ -31,11 +25,6 @@ const hasData = (p: MonthTotals) => p.incomeCents !== 0 || p.expenseCents !== 0;
 export function sinceFirstData(points: MonthTotals[]): MonthTotals[] {
   const first = points.findIndex(hasData);
   return first === -1 ? [] : points.slice(first);
-}
-
-function previousMonth(month: string): string {
-  const [y, m] = month.split('-').map(Number);
-  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
 }
 
 function CategoriesCard({ report: r }: { report: SpendingSummary }) {
@@ -61,8 +50,8 @@ function CategoriesCard({ report: r }: { report: SpendingSummary }) {
           </div>
           <Text size="sm" c="dimmed" mt="sm">
             {comparable
-              ? `Change is against ${longMonth(previousMonth(r.month))}.`
-              : `No spending in ${longMonth(previousMonth(r.month))} to compare with.`}
+              ? `Change is against ${longMonth(shiftMonth(r.month, -1))}.`
+              : `No spending in ${longMonth(shiftMonth(r.month, -1))} to compare with.`}
           </Text>
         </>
       )}

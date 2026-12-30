@@ -27,6 +27,26 @@ interface Props {
   glass?: boolean;
 }
 
+const TREND_MONTHS = 12;
+const shortName = (m: string) => new Date(`${m}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'short' });
+
+/** The last year as a line, with every second month named, counting back from the newest. */
+function Trend({ series }: { series: NetWorthPoint[] }) {
+  const year = series.slice(-TREND_MONTHS);
+  const last = year.length - 1;
+  return (
+    <Box mt="xs">
+      <Sparkline values={year.map((p) => p.totalCents)} />
+      <div className="trend-months" data-testid="trend-months" aria-hidden="true">
+        {year.map((p, i) => (last - i) % 2 === 0 && (
+          // Under its point, without sticking out at either end.
+          <span key={p.month} style={{ left: `${(i / last) * 100}%`, transform: `translateX(-${(i / last) * 100}%)` }}>{shortName(p.month)}</span>
+        ))}
+      </div>
+    </Box>
+  );
+}
+
 /** The net worth card, the same on Home and on the Net worth page. */
 export function NetWorthHero({ series, to, trend = false, glass }: Props) {
   const last = series[series.length - 1];
@@ -34,7 +54,7 @@ export function NetWorthHero({ series, to, trend = false, glass }: Props) {
     <HeroCard label="Net worth" cents={last.totalCents} change={netWorthChange(series)} to={to} glass={glass}>
       {trend && (series.length < 2
         ? <Text size="xs" mt="sm" c="dimmed">The trend appears once there's a second month.</Text>
-        : <Box mt="xs"><Sparkline values={series.map((p) => p.totalCents)} /></Box>)}
+        : <Trend series={series} />)}
       <SplitBar bankCents={last.bankCents} investmentsCents={last.investmentsCents} />
       <Group justify="space-between" gap="xl" mt="sm">
         <Box>

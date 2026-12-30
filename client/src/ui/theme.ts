@@ -79,6 +79,12 @@ const light = {
   '--rank-4': '#86a3d0',
   '--rank-5': '#bccde8',
   '--rank-6': '#f3b695',
+  '--rank-on-1': '#1c2433',
+  '--rank-on-2': '#ffffff',
+  '--rank-on-3': '#ffffff',
+  '--rank-on-4': '#1c2433',
+  '--rank-on-5': '#1c2433',
+  '--rank-on-6': '#1c2433',
 };
 
 const dark: typeof light = {
@@ -114,6 +120,12 @@ const dark: typeof light = {
   '--rank-4': '#7090c4',
   '--rank-5': '#48618c',
   '--rank-6': '#8a4f33',
+  '--rank-on-1': '#16181d',
+  '--rank-on-2': '#16181d',
+  '--rank-on-3': '#16181d',
+  '--rank-on-4': '#16181d',
+  '--rank-on-5': '#ffffff',
+  '--rank-on-6': '#ffffff',
 };
 
 const mantineSurface = (v: typeof light) => ({

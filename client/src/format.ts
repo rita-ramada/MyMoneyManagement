@@ -27,3 +27,10 @@ export function todayIso(): string {
 export function currentMonthIso(): string {
   return todayIso().slice(0, 7);
 }
+
+/** The month `delta` months later, or earlier when negative: ('2027-01', -1) is '2026-12'. */
+export function shiftMonth(month: string, delta: number): string {
+  const [y, m] = month.split('-').map(Number);
+  const i = y * 12 + (m - 1) + delta;
+  return `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`;
+}

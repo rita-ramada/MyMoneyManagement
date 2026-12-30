@@ -1,5 +1,5 @@
-import { Anchor, Box, Button, Card, Group, Skeleton, Stack, Text } from '@mantine/core';
-import { useQuery } from '@tanstack/react-query';
+import { Anchor, Box, Card, Group, Skeleton, Stack, Text } from '@mantine/core';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, AppNotRunningError } from '../api';
@@ -10,17 +10,21 @@ import { ErrorText } from '../ui/ErrorText';
 import { Money } from '../ui/Money';
 import { NetWorthHero } from '../ui/NetWorthHero';
 import { PageHeader } from '../ui/PageHeader';
-import { rankColor } from '../ui/rankColor';
+import { useCategories } from '../ui/useCategories';
+import { RingCard } from './home/RingCard';
+import { SpentCard } from './home/SpentCard';
 
 const RECENT_ROWS = 6;
-const TOP_CATEGORIES = 4;
 
-const monthDate = (m: string) => new Date(`${m}-01T00:00:00`);
-const monthLabel = (m: string) => monthDate(m).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 const dayLabel = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
 const useNetWorth = () => useQuery({ queryKey: ['netWorth'], queryFn: () => api.netWorth() });
-const useMonth = (month: string) => useQuery({ queryKey: ['spending', month, undefined], queryFn: () => api.spendingReport(month, undefined) });
+
+/** Newest rows, shared by Recent and the month to offer when the chosen one is empty, so Home makes one small request. */
+function useRecent() {
+  const paging = { pageSize: RECENT_ROWS };
+  return useQuery({ queryKey: ['transactions', {}, paging], queryFn: () => api.listTransactions({}, paging) });
+}
 
 function NetWorthCard() {
   const q = useNetWorth();
@@ -38,95 +42,13 @@ function NetWorthCard() {
   );
 }
 
-function Figure({ label, cents }: { label: string; cents: number }) {
-  return (
-    <Box>
-      <Text size="xs" c="dimmed">{label}</Text>
-      <Money cents={cents} fw={700} />
-    </Box>
-  );
-}
-
-/** Newest rows, shared by Recent and the this-month fallback so Home makes one small request. */
-function useRecent() {
-  const paging = { pageSize: RECENT_ROWS };
-  return useQuery({ queryKey: ['transactions', {}, paging], queryFn: () => api.listTransactions({}, paging) });
-}
-
-function ThisMonthCard() {
-  const current = currentMonthIso();
-  const [month, setMonth] = useState(current);
-  const report = useMonth(month);
-  const latest = useRecent();
-  const r = report.data;
-  // Only categories with spending this month; the server also lists last month's (cents 0) and net refunds (< 0).
-  const spent = r ? r.byCategory.filter((c) => c.cents > 0) : [];
-  const isEmpty = r && r.totalExpenseCents === 0 && r.totalIncomeCents === 0 && r.investedCents === 0 && spent.length === 0;
-  const fallback = latest.data?.rows[0]?.date.slice(0, 7);
-  const total = spent.reduce((s, c) => s + c.cents, 0);
-
-  return (
-    <Card className="glass">
-      <Group justify="space-between" mb="xs">
-        <Text fz={17} fw={500}>This month</Text>
-        <Group gap="xs">
-          <Text size="xs" c="dimmed">{monthLabel(month)}</Text>
-          <Anchor component={Link} to="/spending" size="xs">See all →</Anchor>
-        </Group>
-      </Group>
-      {month !== current && (
-        <Anchor component="button" type="button" size="xs" mb="xs" onClick={() => setMonth(current)}>
-          {`← Back to ${monthLabel(current)}`}
-        </Anchor>
-      )}
-      <ErrorText error={report.error} retry />
-      {report.isLoading && <Skeleton height={140} />}
-      {r && isEmpty && (
-        <EmptyState
-          message={`No transactions in ${monthLabel(month)} yet.`}
-          action={fallback && fallback !== month && (
-            <Button variant="default" size="xs" onClick={() => setMonth(fallback)}>
-              {`Show ${monthLabel(fallback)} instead`}
-            </Button>
-          )}
-        />
-      )}
-      {r && !isEmpty && (
-        <>
-          <Group gap="xl">
-            <Figure label="Spent" cents={r.totalExpenseCents} />
-            <Figure label="Income" cents={r.totalIncomeCents} />
-            <Figure label="Invested" cents={r.investedCents} />
-          </Group>
-          {total > 0 && (
-            <Box my="sm" style={{ display: 'flex', height: 10, borderRadius: 999, overflow: 'hidden' }} aria-hidden="true">
-              {spent.map((c, i) => (
-                <span key={c.categoryId ?? 'none'} style={{ width: `${(c.cents / total) * 100}%`, background: rankColor(i) }} />
-              ))}
-            </Box>
-          )}
-          <Stack gap={0}>
-            {spent.slice(0, TOP_CATEGORIES).map((c) => (
-              <Group key={c.categoryId ?? 'none'} justify="space-between" py={6} className="home-row">
-                <Group gap={8}>
-                  <CategoryIcon categoryId={c.categoryId} />
-                  <Text size="sm">{c.name}</Text>
-                </Group>
-                <Money cents={c.cents} size="sm" />
-              </Group>
-            ))}
-          </Stack>
-        </>
-      )}
-    </Card>
-  );
-}
-
 function RecentCard() {
   const q = useRecent();
+  const categories = useCategories();
   const rows = q.data?.rows ?? [];
+  const categoryName = (id: number | null) => (id === null ? 'Uncategorized' : categories.data?.find((c) => c.id === id)?.name);
   return (
-    <Card className="home-span">
+    <Card>
       <Group justify="space-between" mb="xs">
         <Text fz={17} fw={500}>Recent</Text>
         <Anchor component={Link} to="/transactions" size="xs">See all →</Anchor>
@@ -136,10 +58,13 @@ function RecentCard() {
       {q.data && rows.length === 0 && <EmptyState message="No transactions yet." />}
       <Stack gap={0}>
         {rows.map((t) => (
-          <Group key={t.id} justify="space-between" wrap="nowrap" py={6} className="home-row">
+          <Group key={t.id} justify="space-between" wrap="nowrap" py={8} className="home-row">
             <Group gap="sm" wrap="nowrap" style={{ minWidth: 0 }}>
-              <Text size="sm" c="dimmed" w={48} style={{ flex: 'none' }}>{dayLabel(t.date)}</Text>
-              <Text size="sm" truncate>{t.description}</Text>
+              <CategoryIcon categoryId={t.categoryId} size={34} />
+              <div style={{ minWidth: 0 }}>
+                <Text size="sm" truncate>{t.description}</Text>
+                <Text size="xs" c="dimmed" truncate>{[dayLabel(t.date), categoryName(t.categoryId)].filter(Boolean).join(' · ')}</Text>
+              </div>
             </Group>
             <Money cents={t.amountCents} colorBySign size="sm" />
           </Group>
@@ -150,16 +75,22 @@ function RecentCard() {
 }
 
 export default function Home() {
-  // The same requests the cards make. When the app is stopped, say it once instead of in every card.
-  const all = [useNetWorth(), useMonth(currentMonthIso()), useRecent()];
-  const stopped = all.every((q) => q.error instanceof AppNotRunningError && !q.data) ? all[0].error : null;
+  const current = currentMonthIso();
+  const [month, setMonth] = useState(current);
+  // The month before stays on screen until the next one is here. Titles come from the report, so they always match it.
+  const report = useQuery({ queryKey: ['spending', month, undefined], queryFn: () => api.spendingReport(month, undefined), placeholderData: keepPreviousData });
+  const netWorth = useNetWorth();
+  const recent = useRecent();
+  // When the app is stopped, say it once instead of in every card.
+  const stopped = [report, netWorth, recent].every((q) => q.error instanceof AppNotRunningError && !q.data) ? report.error : null;
   return (
     <Box>
       <PageHeader title="Overview" />
       {stopped ? <ErrorText error={stopped} retry /> : (
         <div className="home-grid">
+          <SpentCard month={month} current={current} report={report.data} error={report.error} onMonth={setMonth} latestMonth={recent.data?.rows[0]?.date.slice(0, 7)} />
+          {(report.data || !report.error) && <RingCard report={report.data} current={current} />}
           <NetWorthCard />
-          <ThisMonthCard />
           <RecentCard />
         </div>
       )}

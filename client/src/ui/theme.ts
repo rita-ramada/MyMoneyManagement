@@ -23,21 +23,24 @@ export const theme = createTheme({
   colors: { brand },
   variantColorResolver,
   defaultRadius: 'md',
-  radius: { md: '10px', lg: '14px' },
+  radius: { md: '14px', lg: '34px', xl: '99px' },
   fontFamily: FONT,
   headings: { fontFamily: FONT },
   // Surfaces read our variables, so dark mode is slate blue rather than Mantine's grey.
   components: {
     // Mantine only asks variantColorResolver when the variant is spelled out.
-    Button: { defaultProps: { variant: 'filled' } },
-    ActionIcon: { defaultProps: { variant: 'filled' } },
+    Button: { defaultProps: { variant: 'filled', radius: 'xl' }, styles: { label: { fontWeight: 500 } } },
+    ActionIcon: { defaultProps: { variant: 'filled', radius: 'xl' } },
+    Input: { defaultProps: { radius: 'xl' } },
+    Badge: { defaultProps: { radius: 'xl' } },
     Card: {
-      defaultProps: { radius: 'lg', withBorder: true },
-      styles: { root: { ...surface, boxShadow: '0 1px 3px rgba(21,26,45,.05)' } },
+      // Size and corners shrink on a phone, so styles.css has them.
+      defaultProps: { radius: 'var(--mm-card-radius)', padding: 'var(--mm-card-padding)', withBorder: true },
+      styles: { root: { ...surface, boxShadow: 'var(--mm-shadow)' } },
     },
-    Popover: { styles: { dropdown: surface } },
-    Menu: { styles: { dropdown: surface } },
-    Modal: { styles: { content: { backgroundColor: 'var(--mm-card)' }, header: { backgroundColor: 'var(--mm-card)' }, title: { fontWeight: 700 } } },
+    Popover: { defaultProps: { radius: 20 }, styles: { dropdown: surface } },
+    Menu: { defaultProps: { radius: 20 }, styles: { dropdown: surface } },
+    Modal: { defaultProps: { radius: 28 }, styles: { content: { backgroundColor: 'var(--mm-card)' }, header: { backgroundColor: 'var(--mm-card)' }, title: { fontWeight: 500, fontSize: 18 } } },
   },
 });
 
@@ -47,6 +50,7 @@ const light = {
   '--mm-hover': '#f0f3f8',
   '--mm-card': '#ffffff',
   '--mm-border': '#e4e8ef',
+  '--mm-shadow': '0 14px 40px rgba(40,55,90,.08)',
   '--mm-text': '#1c2433',
   '--mm-muted': '#4a5466',
   '--mm-pos': '#2c4d80',
@@ -54,7 +58,6 @@ const light = {
   '--mm-warn-bg': '#fff7e6',
   '--mm-warn-border': '#fde3a7',
   '--mm-warn-text': '#8a5200',
-  '--mm-hero': '#34568b',
   '--mm-accent-soft': '#e7edf6',
   '--mm-accent-text': '#2c4d80',
   '--mm-btn': '#34568b',
@@ -76,6 +79,7 @@ const dark: typeof light = {
   '--mm-hover': '#2b323e',
   '--mm-card': '#1f252f',
   '--mm-border': '#323a47',
+  '--mm-shadow': 'none',
   '--mm-text': '#f1f4fa',
   '--mm-muted': '#b0b9ca',
   '--mm-pos': '#b5cbf0',
@@ -83,7 +87,6 @@ const dark: typeof light = {
   '--mm-warn-bg': '#2a1f0a',
   '--mm-warn-border': '#5c4211',
   '--mm-warn-text': '#fbbf24',
-  '--mm-hero': '#22385c',
   '--mm-accent-soft': '#2b3850',
   '--mm-accent-text': '#b5cbf0',
   '--mm-btn': '#a9c2ea',
@@ -98,13 +101,6 @@ const dark: typeof light = {
   '--rank-4': '#7090c4',
   '--rank-5': '#48618c',
   '--rank-6': '#8a4f33',
-};
-
-/** The same in both color schemes. */
-const shared: Record<string, string> = {
-  '--mm-on-hero': '#ffffff',
-  '--mm-on-hero-soft': 'rgba(255,255,255,.8)',
-  '--mm-hero-badge': 'rgba(255,255,255,.2)',
 };
 
 const mantineSurface = (v: typeof light) => ({
@@ -125,7 +121,7 @@ const mantineSurface = (v: typeof light) => ({
 });
 
 export const cssVariablesResolver: CSSVariablesResolver = () => ({
-  variables: shared,
+  variables: {},
   // Mantine's light red is too pale behind white text; its dark one is fine.
   light: { ...light, ...mantineSurface(light), '--mantine-color-red-filled': '#d02020', '--mantine-color-red-filled-hover': '#b81c1c' },
   dark: {

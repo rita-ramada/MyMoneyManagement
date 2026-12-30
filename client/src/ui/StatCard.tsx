@@ -15,9 +15,9 @@ interface Props {
 /** A small KPI figure: label on top, amount below. */
 export function StatCard({ label, cents, colorBySign, testId, children }: Props) {
   return (
-    <Card padding="sm" data-testid={testId}>
+    <Card data-testid={testId}>
       <Text size="xs" c="dimmed">{label}</Text>
-      {cents !== undefined && <Money cents={cents} colorBySign={colorBySign} fw={700} size="1.35rem" />}
+      {cents !== undefined && <Money cents={cents} colorBySign={colorBySign} fw={400} size="1.5rem" />}
       {children}
     </Card>
   );

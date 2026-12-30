@@ -68,7 +68,7 @@ function ThisMonthCard() {
   return (
     <Card>
       <Group justify="space-between" mb="xs">
-        <Text fw={700}>This month</Text>
+        <Text fz={17} fw={500}>This month</Text>
         <Group gap="xs">
           <Text size="xs" c="dimmed">{monthLabel(month)}</Text>
           <Anchor component={Link} to="/spending" size="xs">See all →</Anchor>
@@ -128,7 +128,7 @@ function RecentCard() {
   return (
     <Card className="home-span">
       <Group justify="space-between" mb="xs">
-        <Text fw={700}>Recent</Text>
+        <Text fz={17} fw={500}>Recent</Text>
         <Anchor component={Link} to="/transactions" size="xs">See all →</Anchor>
       </Group>
       <ErrorText error={q.error} retry />

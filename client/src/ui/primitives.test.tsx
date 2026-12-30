@@ -3,9 +3,11 @@ import { describe, expect, test } from 'vitest';
 import { formatEuros } from '../format';
 import { renderWithProviders } from '../test-utils';
 import { rankColor } from './rankColor';
+import { BigMoney } from './BigMoney';
 import { HeroCard } from './HeroCard';
 import { Money } from './Money';
 import { Sparkline } from './Sparkline';
+import { SplitBar } from './SplitBar';
 
 const norm = (s: string | null) => (s ?? '').replace(/\s/g, ' ');
 
@@ -52,7 +54,28 @@ describe('HeroCard badge', () => {
   test('no change → no badge', () => {
     renderWithProviders(<HeroCard label="Net worth" cents={100} change={null} />);
     expect(screen.queryByText(/vs /)).toBeNull();
-    expect(screen.getByText(norm(formatEuros(100)))).toBeInTheDocument();
+    expect(norm(document.body.textContent)).toContain(norm(formatEuros(100)));
+  });
+});
+
+describe('BigMoney', () => {
+  test.each([-123456, 5, 0, 123456789])('%i reads exactly like any other amount', (cents) => {
+    const { container } = renderWithProviders(<div data-testid="big"><BigMoney cents={cents} /></div>);
+    expect(container.querySelector('[data-testid=big]')!.textContent).toBe(formatEuros(cents));
+  });
+});
+
+describe('SplitBar', () => {
+  const parts = () => [...screen.getByTestId('split-bar').children].map((el) => (el as HTMLElement).style.width);
+
+  test('shows each part of the total', () => {
+    renderWithProviders(<SplitBar bankCents={25000} investmentsCents={75000} />);
+    expect(parts()).toEqual(['25%', '75%']);
+  });
+
+  test.each([[-100, 75000], [25000, -1], [0, 0]])('%i and %i can not be drawn as parts, so there is no bar', (bank, investments) => {
+    renderWithProviders(<SplitBar bankCents={bank} investmentsCents={investments} />);
+    expect(screen.queryByTestId('split-bar')).toBeNull();
   });
 });
 

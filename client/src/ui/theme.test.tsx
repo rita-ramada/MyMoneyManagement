@@ -19,10 +19,16 @@ test('defaults to the light color scheme even when the OS prefers dark', () => {
   }
 });
 
-test('primary color shade 6 is #34568b and radius lg is 14px', () => {
+test('primary color shade 6 is #34568b', () => {
   expect(theme.primaryColor).toBe('brand');
   expect(theme.colors!.brand![6]).toBe('#34568b');
-  expect(theme.radius!.lg).toBe('14px');
+});
+
+test('cards are very round, controls are pills', () => {
+  expect(theme.radius).toMatchObject({ md: '14px', lg: '34px', xl: '99px' });
+  for (const name of ['Button', 'ActionIcon', 'Input', 'Badge'] as const) {
+    expect(theme.components![name]!.defaultProps).toMatchObject({ radius: 'xl' });
+  }
 });
 
 test('Mantine surfaces use the theme card and border colors (not Mantine dark grey)', () => {

@@ -60,4 +60,22 @@ describe('RingList', () => {
     expect(rows()[5]).toMatch(/^Everything else\d+%\d/);
     expect(screen.getAllByRole('listitem')[5].querySelector('[data-icon]')).toHaveAttribute('data-icon', 'rest');
   });
+
+  const icon = (row: number) => screen.getAllByRole('listitem')[row].querySelector<HTMLElement>('[data-icon]')!;
+
+  test('a list can start at a later color, and has a name of its own', () => {
+    renderWithProviders(<RingList parts={parts} showChange firstRank={5} label="Everything else" />);
+    expect(screen.getByRole('list', { name: 'Everything else' })).toBeInTheDocument();
+    expect([icon(0), icon(1)].map((i) => i.style.background)).toEqual(['var(--rank-6)', 'var(--rank-6)']);
+  });
+
+  test('refunded and unspent categories have no share, nor a color of the ring', () => {
+    const none = [
+      { ...parts[0], cents: 0, share: 0 },
+      { ...parts[1], cents: -1500, share: 0, prevCents: 900 },
+    ];
+    renderWithProviders(<RingList parts={none} showChange firstRank={null} />);
+    expect(rows()).toEqual(['Groceries▼ 100%0,00 €', 'Feesrefunded-15,00 €']);
+    expect(icon(0).style.background).toBe('');
+  });
 });

@@ -1,11 +1,10 @@
 import { Box, Group, Text } from '@mantine/core';
 import type { NetWorthPoint } from '../api';
+import { monthName, shortMonthName } from './charts';
 import { HeroCard, type HeroChange } from './HeroCard';
 import { Money } from './Money';
 import { Sparkline } from './Sparkline';
 import { SplitBar } from './SplitBar';
-
-const monthName = (m: string) => new Date(`${m}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'long' });
 
 function netWorthChange(series: NetWorthPoint[]): HeroChange | null {
   if (series.length < 2) return null;
@@ -28,7 +27,6 @@ interface Props {
 }
 
 const TREND_MONTHS = 12;
-const shortName = (m: string) => new Date(`${m}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'short' });
 
 /** The last year as a line, with every second month named, counting back from the newest. */
 function Trend({ series }: { series: NetWorthPoint[] }) {
@@ -40,7 +38,7 @@ function Trend({ series }: { series: NetWorthPoint[] }) {
       <div className="trend-months" data-testid="trend-months" aria-hidden="true">
         {year.map((p, i) => (last - i) % 2 === 0 && (
           // Under its point, without sticking out at either end.
-          <span key={p.month} style={{ left: `${(i / last) * 100}%`, transform: `translateX(-${(i / last) * 100}%)` }}>{shortName(p.month)}</span>
+          <span key={p.month} style={{ left: `${(i / last) * 100}%`, transform: `translateX(-${(i / last) * 100}%)` }}>{shortMonthName(p.month)}</span>
         ))}
       </div>
     </Box>

@@ -1,17 +1,14 @@
 import type { SpendingSummary } from '@mmm/shared/src/types';
-import { Anchor, Box, Button, Card, Group, Skeleton, Text } from '@mantine/core';
-import { useState } from 'react';
-import { formatEuros, shiftMonth } from '../../format';
+import { Box, Button, Card, Group, Skeleton, Text } from '@mantine/core';
+import { formatEuros, formatPct, shiftMonth } from '../../format';
 import { BigMoney } from '../../ui/BigMoney';
-import { longMonth } from '../../ui/charts';
+import { longMonth, monthName } from '../../ui/charts';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorText } from '../../ui/ErrorText';
 import { Money } from '../../ui/Money';
 import { MonthStrip } from '../../ui/MonthStrip';
 
 const STRIP = 4;
-const pctFmt = new Intl.NumberFormat('pt-PT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const monthName = (m: string) => new Date(`${m}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'long' });
 
 /** The sentence under the amount. A month that isn't over is not compared: it would always look good. */
 function against(r: SpendingSummary, current: string): { text: string; color?: string } | null {
@@ -21,8 +18,8 @@ function against(r: SpendingSummary, current: string): { text: string; color?: s
   if (r.month >= current) return { text: before > 0 ? `so far; ${name} ended at ${formatEuros(before)}` : 'so far', color: 'dimmed' };
   if (before <= 0) return null;
   if (now === before) return { text: `the same as ${name}` };
-  const pct = pctFmt.format((Math.abs(now - before) / before) * 100);
-  if (pct === pctFmt.format(0)) return { text: `about the same as ${name}` };
+  const pct = formatPct((Math.abs(now - before) / before) * 100);
+  if (pct === formatPct(0)) return { text: `about the same as ${name}` };
   return now < before ? { text: `▼ ${pct}% less than ${name}`, color: 'var(--mm-pos)' } : { text: `▲ ${pct}% more than ${name}` };
 }
 
@@ -47,11 +44,6 @@ interface Props {
 }
 
 export function SpentCard({ month, current, report: r, error, onMonth, latestMonth }: Props) {
-  // The strip only moves when the chosen month isn't in it.
-  const endingAt = (end: string) => month > shiftMonth(end, -STRIP) && month <= end;
-  const [last, setLast] = useState(current);
-  if (!endingAt(last)) setLast(endingAt(current) ? current : month);
-  const months = Array.from({ length: STRIP }, (_, i) => shiftMonth(last, i + 1 - STRIP));
   const isEmpty = r && r.totalExpenseCents === 0 && r.totalIncomeCents === 0 && r.investedCents === 0;
   const sentence = r && against(r, current);
   const sameYear = r?.month.slice(0, 4) === current.slice(0, 4);
@@ -79,10 +71,7 @@ export function SpentCard({ month, current, report: r, error, onMonth, latestMon
           )}
         </div>
         <div className="spent-side">
-          <MonthStrip months={months} value={month} onChange={onMonth} />
-          {last !== current && (
-            <Anchor component="button" type="button" size="xs" onClick={() => onMonth(current)}>{`← Back to ${longMonth(current)}`}</Anchor>
-          )}
+          <MonthStrip count={STRIP} current={current} value={month} onChange={onMonth} />
           {r && !isEmpty && (
             <Group gap="xl">
               <Figure label="Income" cents={r.totalIncomeCents} />

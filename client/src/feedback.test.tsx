@@ -37,7 +37,7 @@ beforeEach(() => {
   m.listValuations.mockResolvedValue([{ id: 8, holdingId: 1, date: '2026-08-01', valueCents: 1000 }]);
   m.netWorth.mockResolvedValue([]);
   m.spendingReport.mockResolvedValue({
-    month: '2026-08', byCategory: [], totalExpenseCents: 0, totalIncomeCents: 0, investedCents: 0, uncategorizedCount: 0, topMerchants: [], last12: [],
+    month: '2026-08', byCategory: [], totalExpenseCents: 0, totalIncomeCents: 0, investedCents: 0, uncategorizedCount: 0, paidCents: 0, topMerchants: [], last12: [],
   });
 });
 
@@ -245,7 +245,7 @@ describe('with the app stopped', () => {
     m.listAccounts.mockResolvedValue([]);
     m.listTransactions.mockResolvedValue({ rows: [], total: 0 });
     m.spendingReport.mockResolvedValue({
-      month: '2026-08', byCategory: [], totalExpenseCents: 0, totalIncomeCents: 0, investedCents: 0, uncategorizedCount: 0, topMerchants: [], last12: [],
+      month: '2026-08', byCategory: [], totalExpenseCents: 0, totalIncomeCents: 0, investedCents: 0, uncategorizedCount: 0, paidCents: 0, topMerchants: [], last12: [],
     });
     await press('Try again');
     expect(await screen.findByText('Recent')).toBeInTheDocument();

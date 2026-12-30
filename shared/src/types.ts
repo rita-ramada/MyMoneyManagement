@@ -113,12 +113,14 @@ export interface CommitRow {
 
 export interface SpendingSummary {
   month: string;
-  /** Net expense per category (positive cents), sorted by cents descending. */
+  /** Net expense per category, sorted by cents descending. Negative when more was refunded than spent; `prevCents` never is. */
   byCategory: { categoryId: number | null; name: string; cents: number; prevCents: number }[];
   totalExpenseCents: number;
   totalIncomeCents: number;
   investedCents: number;
   uncategorizedCount: number;
+  /** Every expense payment of the month, before refunds. */
+  paidCents: number;
   /** Top 10 expense merchants. */
   topMerchants: { merchantKey: string; cents: number; count: number }[];
   /** Oldest to newest, ending at `month`. */

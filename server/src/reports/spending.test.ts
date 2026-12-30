@@ -42,13 +42,35 @@ describe('spendingSummary', () => {
     expect(s.byCategory.map((c) => c.categoryId)).toEqual([1]);
   });
 
-  test('refund reduces category expense, floored at 0', () => {
+  test('refund reduces category expense', () => {
     const s = spendingSummary([tx('2026-11-03', -2000, 2), tx('2026-11-05', 500, 2)], cats, '2026-11');
     expect(s.byCategory[0]).toMatchObject({ categoryId: 2, cents: 1500 });
     expect(s.totalExpenseCents).toBe(1500);
-    const f = spendingSummary([tx('2026-11-03', -200, 2), tx('2026-11-05', 500, 2)], cats, '2026-11');
-    expect(f.byCategory).toEqual([]);
-    expect(f.totalExpenseCents).toBe(0);
+  });
+
+  test('more refunded than spent: listed last with a negative amount, but not taken off any total', () => {
+    const rows = [tx('2026-11-03', -1000, 2), tx('2026-11-05', 2500, 2), tx('2026-11-06', -300, 1)];
+    const s = spendingSummary(rows, cats, '2026-11');
+    expect(s.byCategory).toEqual([
+      { categoryId: 1, name: 'Groceries', cents: 300, prevCents: 0 },
+      { categoryId: 2, name: 'Shopping', cents: -1500, prevCents: 0 },
+    ]);
+    expect(s.totalExpenseCents).toBe(300);
+    expect(s.last12[11].expenseCents).toBe(300);
+    // Seen from the next month there was nothing to compare with.
+    expect(spendingSummary(rows, cats, '2026-12').byCategory).toEqual([{ categoryId: 1, name: 'Groceries', cents: 0, prevCents: 300 }]);
+  });
+
+  test('refunded in full: not listed', () => {
+    expect(spendingSummary([tx('2026-11-03', -500, 2), tx('2026-11-05', 500, 2)], cats, '2026-11').byCategory).toEqual([]);
+  });
+
+  test('paidCents is every expense payment before refunds, also those without a merchant', () => {
+    const s = spendingSummary([
+      tx('2026-11-01', -5000, 1), tx('2026-11-02', -2000, null), tx('2026-11-03', -500, 1, ''), tx('2026-11-04', 3000, 1),
+      tx('2026-11-05', 90000, 3), tx('2026-11-06', -10000, 5), tx('2026-11-07', -700, 4), tx('2026-10-07', -700, 1),
+    ], cats, '2026-11');
+    expect(s.paidCents).toBe(7500);
   });
 
   test('income and uncategorized handling', () => {
@@ -64,6 +86,7 @@ describe('spendingSummary', () => {
     expect(s.byCategory).toEqual([
       { categoryId: null, name: 'Uncategorized', cents: 900, prevCents: 0 },
       { categoryId: 2, name: 'Shopping', cents: 100, prevCents: 0 },
+      { categoryId: 1, name: 'Groceries', cents: -300, prevCents: 0 },
     ]);
     expect(s.totalExpenseCents).toBe(1000);
   });

@@ -24,7 +24,7 @@ const report = (p: Partial<SpendingSummary> = {}): SpendingSummary => ({
     { categoryId: 2, name: 'Travel', cents: 15000, prevCents: 0 },
   ],
   totalExpenseCents: 47000, totalIncomeCents: 210000, investedCents: 20000, uncategorizedCount: 0,
-  topMerchants: [], last12: [],
+  paidCents: 0, topMerchants: [], last12: [],
   ...p,
 });
 // Realistic: the server keeps last month's categories with cents 0 (server/src/reports/spending.ts).

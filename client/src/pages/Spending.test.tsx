@@ -23,7 +23,7 @@ const report = (p: Partial<SpendingSummary> = {}): SpendingSummary => ({
     { categoryId: 2, name: 'Travel', cents: 15000, prevCents: 0 },
   ],
   totalExpenseCents: 47000, totalIncomeCents: 210000, investedCents: 20000, uncategorizedCount: 3,
-  topMerchants: [{ merchantKey: 'CONTINENTE LISBOA', cents: 18000, count: 4 }],
+  paidCents: 48000, topMerchants: [{ merchantKey: 'CONTINENTE LISBOA', cents: 18000, count: 4 }],
   last12: [{ month: '2026-11', incomeCents: 210000, expenseCents: 47000, netCents: 163000 }],
   ...p,
 });

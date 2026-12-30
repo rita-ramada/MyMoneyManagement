@@ -29,7 +29,7 @@ export function TransactionFilters({ filter, accounts, categories, onChange }: P
   const commitSearch = useDebouncedCallback((v: string) => onChange('q', v), SEARCH_DEBOUNCE_MS);
   useEffect(() => { setSearch(filter.q ?? ''); }, [filter.q]);
   return (
-    <FilterBar wide>
+    <FilterBar>
       <Select
         aria-label="Account"
         leftSection={<IconBuildingBank size={16} />}

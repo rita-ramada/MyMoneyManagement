@@ -8,6 +8,8 @@ import { RingList, SpendingRing } from '../../ui/SpendingRing';
 
 /** The month's biggest categories. Errors are told once, in SpentCard. */
 export function RingCard({ report: r, current }: { report?: SpendingSummary; current: string }) {
+  // Not compared: a month that isn't over, or one after a month without spending (all would be "new").
+  const comparable = !!r && r.month < current && r.byCategory.some((c) => c.prevCents > 0);
   const parts = r ? ringParts(r.byCategory) : [];
   return (
     <Card className="home-ring glass">
@@ -24,7 +26,7 @@ export function RingCard({ report: r, current }: { report?: SpendingSummary; cur
             <Text fz={26} fw={300} lh={1.2} lineClamp={2}>{parts[0].name}</Text>
             <Text size="sm" fw={500} c="var(--mm-accent-text)">{shareLabel(parts[0].share)} of spending</Text>
           </SpendingRing>
-          <div style={{ marginTop: 16 }}><RingList parts={parts} showChange={r.month < current} /></div>
+          <div style={{ marginTop: 16 }}><RingList parts={parts} showChange={comparable} /></div>
           <Button component={Link} to={`/spending?month=${r.month}`} fullWidth size="md" mt="md">See all spending</Button>
         </>
       )}

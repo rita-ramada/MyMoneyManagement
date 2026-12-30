@@ -85,6 +85,8 @@ tr.dim td { color: var(--mm-muted); }
 .ring { position: relative; width: 100%; max-width: 320px; aspect-ratio: 1; margin: 0 auto; }
 .ring svg { display: block; }
 .ring-icon { position: absolute; transform: translate(-50%, -50%); display: grid; }
+/* The slice is its background; a circle would stick out of a small ring. */
+.ring-icon .category-icon { background: none !important; }
 .ring-centre { position: absolute; inset: 18%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .ring-list { list-style: none; margin: 0; padding: 0; }
 .ring-list li { display: flex; align-items: center; gap: 12px; min-height: 54px; }
@@ -112,7 +114,7 @@ tr.dim td { color: var(--mm-muted); }
 .dot { width: 8px; height: 8px; border-radius: 3px; display: inline-block; flex: none; }
 .category-icon { display: inline-grid; place-items: center; flex: none; border-radius: 50%; vertical-align: middle; background: var(--mm-accent-soft); color: var(--mm-accent-text); }
 .num { font-variant-numeric: tabular-nums; }
-@media (max-width: 900px) { .home-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } .home-grid > .home-ring { grid-column: 1; grid-row: auto; } }
+@media (max-width: 1100px) { .home-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } .home-grid > .home-ring { grid-column: 1; grid-row: auto; } }
 
 /* Transactions: the table runs edge to edge, so its outer columns keep clear of the round corners */
 .edge-table th:first-child, .edge-table td:first-child { padding-left: var(--mm-card-padding); }
@@ -146,10 +148,10 @@ tr.dim td { color: var(--mm-muted); }
 .skip-link { position: fixed; top: 8px; left: 8px; z-index: 1000; padding: 8px 14px; border-radius: 10px; background: var(--mm-card); color: var(--mm-accent-text); border: 1px solid var(--mm-border); font-weight: 600; }
 .skip-link:not(:focus) { width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
 
-/* On a wide screen the first one follows the centered column (1200px beside the 136px menu), to stay behind the cards. */
 /* Soft shapes behind every page, and the glass that lets them through. Cards stay solid. */
 .backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .backdrop span { position: absolute; border-radius: 50%; }
+/* On a wide screen it follows the centered column (1200px beside the 136px menu), to stay behind the cards. */
 .backdrop span:nth-child(1) { width: 360px; height: 360px; top: 40px; right: max(-90px, calc((100vw - 1336px) / 2 - 110px)); background: var(--mm-shape-1); }
 .backdrop span:nth-child(2) { width: 440px; height: 440px; bottom: -40px; left: 33%; background: var(--mm-shape-2); }
 .backdrop span:nth-child(3) { width: 320px; height: 320px; bottom: 60px; left: -150px; background: var(--mm-shape-3); }

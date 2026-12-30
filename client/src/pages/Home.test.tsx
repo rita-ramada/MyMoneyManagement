@@ -184,6 +184,11 @@ describe('Home — spent', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Show December 2025 instead' }));
     expect(await screen.findByText('You spent in December 2025')).toBeInTheDocument();
     expect(months()[3]).toHaveAccessibleName('December 2025');
+    // The four stay where they are when one of them is chosen.
+    await userEvent.click(months()[0]);
+    expect(await screen.findByText('You spent in September 2025')).toBeInTheDocument();
+    expect(months()[0]).toHaveAttribute('aria-pressed', 'true');
+    expect(months()[3]).toHaveAccessibleName('December 2025');
     await userEvent.click(screen.getByRole('button', { name: '← Back to November 2026' }));
     expect(await screen.findByText('No transactions in November 2026 yet.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Back to/ })).toBeNull();
@@ -211,6 +216,16 @@ describe('Home — where it went', () => {
     await userEvent.click(screen.getByRole('button', { name: 'October 2026' }));
     await waitFor(() => expect(within(card).getByRole('list')).toHaveTextContent('▲ 28%'));
     expect(within(card).getByRole('link', { name: 'See all spending' })).toHaveAttribute('href', '/spending?month=2026-10');
+  });
+
+  test('after a month without spending there is nothing to compare, so not every category is "new"', async () => {
+    const byCategory = report().byCategory.map((c) => ({ ...c, prevCents: 0 }));
+    byMonth({ '2026-10': report({ month: '2026-10', byCategory }) });
+    renderHome();
+    const card = await ringCard();
+    await userEvent.click(screen.getByRole('button', { name: 'October 2026' }));
+    await within(card).findByText('October 2026');
+    expect(within(card).getByRole('list')).not.toHaveTextContent('new');
   });
 
   test('income but no spending: no ring', async () => {

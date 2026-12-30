@@ -1,5 +1,6 @@
 import type { SpendingSummary } from '@mmm/shared/src/types';
 import { Anchor, Box, Button, Card, Group, Skeleton, Text } from '@mantine/core';
+import { useState } from 'react';
 import { formatEuros, shiftMonth } from '../../format';
 import { BigMoney } from '../../ui/BigMoney';
 import { longMonth } from '../../ui/charts';
@@ -46,9 +47,10 @@ interface Props {
 }
 
 export function SpentCard({ month, current, report: r, error, onMonth, latestMonth }: Props) {
-  // A month older than the strip gets its own, so that the chosen one is always in it.
-  const recent = month > shiftMonth(current, -STRIP) && month <= current;
-  const last = recent ? current : month;
+  // The strip only moves when the chosen month isn't in it.
+  const endingAt = (end: string) => month > shiftMonth(end, -STRIP) && month <= end;
+  const [last, setLast] = useState(current);
+  if (!endingAt(last)) setLast(endingAt(current) ? current : month);
   const months = Array.from({ length: STRIP }, (_, i) => shiftMonth(last, i + 1 - STRIP));
   const isEmpty = r && r.totalExpenseCents === 0 && r.totalIncomeCents === 0 && r.investedCents === 0;
   const sentence = r && against(r, current);
@@ -78,7 +80,7 @@ export function SpentCard({ month, current, report: r, error, onMonth, latestMon
         </div>
         <div className="spent-side">
           <MonthStrip months={months} value={month} onChange={onMonth} />
-          {!recent && (
+          {last !== current && (
             <Anchor component="button" type="button" size="xs" onClick={() => onMonth(current)}>{`← Back to ${longMonth(current)}`}</Anchor>
           )}
           {r && !isEmpty && (

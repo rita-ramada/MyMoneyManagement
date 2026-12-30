@@ -62,12 +62,12 @@ describe('AppLayout', () => {
     expect(screen.getByTestId('backdrop')).toHaveAttribute('aria-hidden', 'true');
   });
 
-  test('Spending has its shapes on the left, behind its see-through card', () => {
-    const { unmount } = renderWithProviders(<App />, { route: '/spending' });
-    expect(screen.getByTestId('backdrop')).toHaveClass('backdrop-left');
-    unmount();
+  test('the shapes stay put when changing pages', async () => {
     renderWithProviders(<App />, { route: '/net-worth' });
-    expect(screen.getByTestId('backdrop')).not.toHaveClass('backdrop-left');
+    const before = screen.getByTestId('backdrop').outerHTML;
+    await userEvent.click(rail().getByRole('link', { name: 'Spending' }));
+    expect(rail().getByRole('link', { name: 'Spending' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('backdrop').outerHTML).toBe(before);
   });
 
   test('the toggle switches to dark and back', async () => {

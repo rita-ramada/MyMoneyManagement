@@ -41,8 +41,8 @@ Three pull requests, each checked by the owner before the next. They start after
 - Headline amounts are large and thin, with smaller cents. Amounts in lists stay normal size.
 
 **Transparency**
-- Soft blue and apricot circles sit still behind the page.
-- Glass: the menu on every page, the filter bars, and each page's main card (the ring panel on Home and Spending, the headline card on Net worth, the holdings on Investments). Every other card is solid, in light and dark. *(Widened after the owner tried step 1.)* Menus, pickers and dialogs are solid too, so text never sits over text.
+- Soft blue and apricot circles sit still behind the page, in the same place on every page.
+- Glass: the menu on every page, and each page's main card (the ring panel on Home and Spending, the headline card on Net worth, the holdings on Investments). Every other card is solid, in light and dark. *(Widened after the owner tried step 1.)* Menus, pickers and dialogs are solid too, so text never sits over text.
 - If the computer is set to reduce transparency, glass becomes solid **(call)**.
 
 **Menu and top bar**

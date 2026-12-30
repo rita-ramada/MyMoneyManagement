@@ -97,11 +97,11 @@ describe('Spending dashboard', () => {
     expect(screen.getByText(/No spending in October 2026 to compare with/)).toBeInTheDocument();
   });
 
-  test('the filters and the categories are see-through, the rest is solid', async () => {
+  test('the categories are see-through, the rest is solid', async () => {
     m.spendingReport.mockResolvedValue(report());
     renderPage();
     expect((await screen.findByText('Expenses by category')).closest('.mantine-Card-root')).toHaveClass('glass');
-    expect(screen.getByRole('group', { name: 'Filters' })).toHaveClass('glass');
+    expect(screen.getByRole('group', { name: 'Filters' })).not.toHaveClass('glass');
     expect(screen.getByText('Top merchants').closest('.mantine-Card-root')).not.toHaveClass('glass');
   });
 

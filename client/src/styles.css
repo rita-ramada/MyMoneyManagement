@@ -91,14 +91,28 @@ tr.dim td { color: var(--mm-muted); }
 .ring-list-name { flex: 1; min-width: 0; }
 
 /* Home */
-.home-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; align-items: start; }
-.home-span { grid-column: 1 / -1; }
+.home-grid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 16px; align-items: start; }
+.home-grid > * { grid-column: 1; min-width: 0; }
+.home-grid > .home-ring { grid-column: 2; grid-row: 1 / span 3; }
+.spent { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px 32px; }
+.spent-main { flex: 1 1 260px; min-width: 0; }
+.spent-side { display: flex; flex-direction: column; gap: 18px; }
+.home-spent .big-money { margin: 4px 0; }
+@media (min-width: 48em) { .home-spent .big-money { font-size: 72px; } }
+.month-strip { display: flex; gap: 6px; margin: 0 -10px; }
+.month-pick { min-width: 54px; padding: 4px 10px; border-radius: 18px; display: flex; flex-direction: column; font-size: 12px; line-height: 1.3; color: var(--mm-muted); }
+.month-pick-number { font-size: 27px; font-weight: 300; line-height: 1.15; }
+.month-pick:hover { background: var(--mm-hover); }
+.month-pick[aria-pressed='true'] { background: var(--mm-accent-soft); color: var(--mm-accent-text); font-weight: 500; }
+.month-pick[aria-pressed='true'] .month-pick-number { font-weight: 400; }
+.trend-months { position: relative; height: 18px; margin-top: 4px; font-size: 12px; color: var(--mm-muted); }
+.trend-months span { position: absolute; }
 .home-row { border-bottom: 1px solid var(--mm-border); }
 .home-row:last-child { border-bottom: 0; }
 .dot { width: 8px; height: 8px; border-radius: 3px; display: inline-block; flex: none; }
 .category-icon { display: inline-grid; place-items: center; flex: none; border-radius: 50%; vertical-align: middle; background: var(--mm-accent-soft); color: var(--mm-accent-text); }
 .num { font-variant-numeric: tabular-nums; }
-@media (max-width: 900px) { .home-grid { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .home-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } .home-grid > .home-ring { grid-column: 1; grid-row: auto; } }
 
 /* Transactions: the table runs edge to edge, so its outer columns keep clear of the round corners */
 .edge-table th:first-child, .edge-table td:first-child { padding-left: var(--mm-card-padding); }
@@ -132,10 +146,11 @@ tr.dim td { color: var(--mm-muted); }
 .skip-link { position: fixed; top: 8px; left: 8px; z-index: 1000; padding: 8px 14px; border-radius: 10px; background: var(--mm-card); color: var(--mm-accent-text); border: 1px solid var(--mm-border); font-weight: 600; }
 .skip-link:not(:focus) { width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
 
+/* On a wide screen the first one follows the centered column (1200px beside the 136px menu), to stay behind the cards. */
 /* Soft shapes behind every page, and the glass that lets them through. Cards stay solid. */
 .backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .backdrop span { position: absolute; border-radius: 50%; }
-.backdrop span:nth-child(1) { width: 360px; height: 360px; top: 40px; right: -90px; background: var(--mm-shape-1); }
+.backdrop span:nth-child(1) { width: 360px; height: 360px; top: 40px; right: max(-90px, calc((100vw - 1336px) / 2 - 110px)); background: var(--mm-shape-1); }
 .backdrop span:nth-child(2) { width: 440px; height: 440px; bottom: -40px; left: 33%; background: var(--mm-shape-2); }
 .backdrop span:nth-child(3) { width: 320px; height: 320px; bottom: 60px; left: -150px; background: var(--mm-shape-3); }
 @media (max-width: 47.99em) {

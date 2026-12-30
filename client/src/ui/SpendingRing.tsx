@@ -38,7 +38,7 @@ export function SpendingRing({ parts, children }: { parts: RingPart[]; children:
         const at = (offset: number) => `${((mid + R * offset) / SIZE) * 100}%`;
         return (
           <span key={p.key} className="ring-icon" style={{ left: at(Math.cos(angle)), top: at(Math.sin(angle)) }}>
-            <CategoryIcon categoryId={p.categoryId} rest={p.isRest} rank={i} size={28} />
+            <CategoryIcon categoryId={p.categoryId} rest={p.isRest} rank={i} size={34} />
           </span>
         );
       })}

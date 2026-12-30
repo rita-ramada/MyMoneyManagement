@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, AppNotRunningError } from '../api';
 import { currentMonthIso } from '../format';
-import { CategoryDot } from '../ui/CategoryDot';
+import { CategoryIcon } from '../ui/CategoryIcon';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorText } from '../ui/ErrorText';
 import { Money } from '../ui/Money';
@@ -109,7 +109,7 @@ function ThisMonthCard() {
             {spent.slice(0, TOP_CATEGORIES).map((c) => (
               <Group key={c.categoryId ?? 'none'} justify="space-between" py={6} className="home-row">
                 <Group gap={8}>
-                  <CategoryDot categoryId={c.categoryId} />
+                  <CategoryIcon categoryId={c.categoryId} />
                   <Text size="sm">{c.name}</Text>
                 </Group>
                 <Money cents={c.cents} size="sm" />

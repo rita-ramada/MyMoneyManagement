@@ -3,7 +3,7 @@ import { ActionIcon, Badge, Group, Select, Table, Text, VisuallyHidden } from '@
 import { useMediaQuery } from '@mantine/hooks';
 import { IconPencil, IconTrash, IconWand } from '@tabler/icons-react';
 import { PHONE_QUERY } from '../../ui/breakpoints';
-import { CategoryDot } from '../../ui/CategoryDot';
+import { CategoryIcon } from '../../ui/CategoryIcon';
 import { categoryOptions } from '../../ui/categoryOptions';
 import { Money } from '../../ui/Money';
 
@@ -21,12 +21,12 @@ interface Props {
   onDelete: (t: Transaction) => void;
 }
 
-function CategoryLabel({ t, categories }: { t: Transaction; categories: Category[] }) {
-  if (t.categoryId === null) return <Text size="sm" c="dimmed">Uncategorized</Text>;
+function CategoryLabel({ t, categories, iconSize }: { t: Transaction; categories: Category[]; iconSize?: number }) {
+  const none = t.categoryId === null;
   return (
     <Group gap={8} wrap="nowrap">
-      <CategoryDot categoryId={t.categoryId} />
-      <Text size="sm">{categories.find((c) => c.id === t.categoryId)?.name ?? ''}</Text>
+      <CategoryIcon categoryId={t.categoryId} size={iconSize} />
+      <Text size="sm" c={none ? 'dimmed' : undefined}>{none ? 'Uncategorized' : categories.find((c) => c.id === t.categoryId)?.name ?? ''}</Text>
     </Group>
   );
 }
@@ -82,7 +82,7 @@ function PhoneList({ rows, accounts, categories, editing, ...on }: Props) {
               </Text>
               {t.origin === 'manual' && <ManualBadge />}
             </Group>
-            {!editing && <div style={{ flex: 'none' }}><CategoryLabel t={t} categories={categories} /></div>}
+            {!editing && <div style={{ flex: 'none' }}><CategoryLabel t={t} categories={categories} iconSize={22} /></div>}
           </Group>
           {editing && (
             <Group wrap="nowrap" gap="xs" mt={6}>

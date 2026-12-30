@@ -45,7 +45,7 @@ export function NotificationsBell() {
               const Icon = ICONS[item.id];
               return (
                 <Group key={item.id} wrap="nowrap" gap="sm" p="xs" align="center">
-                  <ThemeIcon variant="light" color={item.tone === 'violet' ? 'violet' : 'yellow'} radius="md" size={30}>
+                  <ThemeIcon variant="light" color={item.tone === 'accent' ? 'brand' : 'yellow'} radius="md" size={30}>
                     <Icon size={16} />
                   </ThemeIcon>
                   <Box style={{ flex: 1, minWidth: 0 }}>

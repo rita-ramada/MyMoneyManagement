@@ -30,7 +30,7 @@ function AddCategory({ onDone }: { onDone: () => void }) {
       <Group gap="xs" align="end">
         <TextInput label="New category" size="xs" required autoFocus value={name} onChange={(e) => setName(e.currentTarget.value)} />
         <Select label="Kind" size="xs" w={130} allowDeselect={false} data={KINDS} value={kind} onChange={(v) => { if (v) setKind(v as CategoryKind); }} />
-        <Button type="submit" variant="gradient" size="xs" disabled={!name.trim() || create.isPending}>Add category</Button>
+        <Button type="submit" size="xs" disabled={!name.trim() || create.isPending}>Add category</Button>
       </Group>
       <ErrorText error={create.error} save="Add category" />
     </form>

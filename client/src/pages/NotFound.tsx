@@ -9,7 +9,7 @@ export default function NotFound() {
     <div className="page">
       <PageHeader title="Page not found" />
       <PageMessage icon={IconMapOff} title="There's no page at this address" text="The link may be old, or the address may have a typing mistake.">
-        <Button component={Link} to="/" variant="gradient">Go to Home</Button>
+        <Button component={Link} to="/">Go to Home</Button>
       </PageMessage>
     </div>
   );

@@ -26,7 +26,7 @@ export function PageHeader({ title, actions }: Props) {
       <Group gap="sm" ml="auto">
         {actions}
         <NotificationsBell />
-        <Button variant="gradient" disabled={onImportPage} onClick={() => navigate('/import')}>
+        <Button disabled={onImportPage} onClick={() => navigate('/import')}>
           + Import CSV
         </Button>
       </Group>

@@ -90,7 +90,7 @@ export default function AddTransactionForm({ accounts, categories, initial, onSa
         <ErrorText error={save.error} save="Save transaction" />
         <Group justify="flex-end">
           <Button variant="default" onClick={cancel}>Cancel</Button>
-          <Button type="submit" variant="gradient" disabled={!valid || save.isPending}>Save transaction</Button>
+          <Button type="submit" disabled={!valid || save.isPending}>Save transaction</Button>
         </Group>
       </Stack>
     </form>

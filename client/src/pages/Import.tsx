@@ -153,7 +153,7 @@ export default function Import() {
           <EmptyState
             icon={<IconUpload size={32} stroke={1.5} color="var(--mm-accent-text)" />}
             message="Imported transactions go into an account, so add your bank account first. Then come back here with the CSV from your bank."
-            action={<Button component={Link} to="/settings" variant="gradient">Add an account</Button>}
+            action={<Button component={Link} to="/settings">Add an account</Button>}
           />
         </Card>
       )}
@@ -186,7 +186,7 @@ export default function Import() {
                   value={accountId === null ? null : String(accountId)}
                   onChange={(v) => { if (v && Number(v) !== accountId) draft.pickAccount(Number(v)); }}
                 />
-                <Button variant="gradient" disabled={!ready} onClick={() => draft.leaveAccountStep(accountId!, profile)}>Continue</Button>
+                <Button disabled={!ready} onClick={() => draft.leaveAccountStep(accountId!, profile)}>Continue</Button>
               </Group>
             </Card>
           )}
@@ -250,7 +250,7 @@ export default function Import() {
                 action={(
                   <Group gap="sm" justify="center">
                     <Button variant="default" onClick={draft.importAnother}>Import another file</Button>
-                    <Button component={Link} to="/transactions" variant="gradient">Go to transactions</Button>
+                    <Button component={Link} to="/transactions">Go to transactions</Button>
                   </Group>
                 )}
               />

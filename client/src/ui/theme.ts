@@ -1,28 +1,36 @@
 import {
-  createTheme, localStorageColorSchemeManager, type CSSVariablesResolver, type MantineColorsTuple,
+  createTheme, defaultVariantColorsResolver, localStorageColorSchemeManager,
+  type CSSVariablesResolver, type MantineColorsTuple, type VariantColorsResolver,
 } from '@mantine/core';
 
-/** Category colors, assigned by category id (see categoryColor). */
-export const CATEGORY_PALETTE = ['#7c5cff', '#22d3ee', '#f472b6', '#fbbf24', '#34d399', '#fb7185', '#60a5fa', '#a78bfa'] as const;
-/** Rows without a category. */
-export const NEUTRAL = '#9ca3af';
-
-const violet: MantineColorsTuple = [
-  '#f3f0ff', '#e5dbff', '#d0bfff', '#b197fc', '#9775fa', '#8a66ff', '#6d4cff', '#5b3ce0', '#4c30c2', '#3d26a3',
+const brand: MantineColorsTuple = [
+  '#eff3f9', '#dde6f3', '#bccde8', '#9bb5dc', '#7392c2', '#4f74af', '#34568b', '#2c4d80', '#28467a', '#1f3862',
 ];
+
+/** Dark mode's main color is pale, so its buttons need dark text; Mantine would keep white. */
+const variantColorResolver: VariantColorsResolver = (input) => {
+  const isBrand = !input.color || input.color === 'brand';
+  if (input.variant !== 'filled' || !isBrand) return defaultVariantColorsResolver(input);
+  return { background: 'var(--mm-btn)', hover: 'var(--mm-btn-hover)', color: 'var(--mm-on-btn)', border: '1px solid transparent' };
+};
+
+const FONT = '"Outfit Variable", "Segoe UI", system-ui, sans-serif';
 
 const surface = { backgroundColor: 'var(--mm-card)', borderColor: 'var(--mm-border)' };
 
 export const theme = createTheme({
-  primaryColor: 'violet',
-  colors: { violet },
-  defaultGradient: { from: '#7c5cff', to: '#5b8cff', deg: 135 },
+  primaryColor: 'brand',
+  colors: { brand },
+  variantColorResolver,
   defaultRadius: 'md',
   radius: { md: '10px', lg: '14px' },
-  fontFamily: '"Segoe UI", system-ui, -apple-system, Roboto, sans-serif',
-  headings: { fontFamily: '"Segoe UI", system-ui, -apple-system, Roboto, sans-serif' },
-  // Surfaces read our variables, so dark mode is Midnight navy rather than Mantine's grey.
+  fontFamily: FONT,
+  headings: { fontFamily: FONT },
+  // Surfaces read our variables, so dark mode is slate blue rather than Mantine's grey.
   components: {
+    // Mantine only asks variantColorResolver when the variant is spelled out.
+    Button: { defaultProps: { variant: 'filled' } },
+    ActionIcon: { defaultProps: { variant: 'filled' } },
     Card: {
       defaultProps: { radius: 'lg', withBorder: true },
       styles: { root: { ...surface, boxShadow: '0 1px 3px rgba(21,26,45,.05)' } },
@@ -35,43 +43,65 @@ export const theme = createTheme({
 
 /** Text colors keep 4.5:1 on the card and the page in both schemes (checked in theme.test.tsx). */
 const light = {
-  '--mm-body': '#f5f6fb',
-  '--mm-hover': '#f5f6fb',
+  '--mm-body': '#eef1f5',
+  '--mm-hover': '#f0f3f8',
   '--mm-card': '#ffffff',
-  '--mm-border': '#e7e9f3',
-  '--mm-text': '#151a2d',
-  '--mm-muted': '#646a88',
-  '--mm-pos': '#15803d',
-  '--mm-neg': '#d02020',
+  '--mm-border': '#e4e8ef',
+  '--mm-text': '#1c2433',
+  '--mm-muted': '#4a5466',
+  '--mm-pos': '#2c4d80',
+  '--mm-neg': '#b01e1e',
   '--mm-warn-bg': '#fff7e6',
   '--mm-warn-border': '#fde3a7',
-  '--mm-warn-text': '#9a5b00',
-  '--mm-hero': 'radial-gradient(120% 140% at 0% 0%, #8b6dff 0%, #5b5cf0 50%, #3b82f6 100%)',
-  '--mm-accent-soft': '#efebff',
-  '--mm-accent-text': '#5b3ce0',
+  '--mm-warn-text': '#8a5200',
+  '--mm-hero': '#34568b',
+  '--mm-accent-soft': '#e7edf6',
+  '--mm-accent-text': '#2c4d80',
+  '--mm-btn': '#34568b',
+  '--mm-btn-hover': '#2c4d80',
+  '--mm-on-btn': '#ffffff',
+  '--mm-chart-main': '#34568b',
+  '--mm-chart-soft': '#7392c2',
+  '--mm-chart-accent': '#e9895b',
+  '--rank-1': '#e9895b',
+  '--rank-2': '#28467a',
+  '--rank-3': '#4f74af',
+  '--rank-4': '#86a3d0',
+  '--rank-5': '#bccde8',
+  '--rank-6': '#f3b695',
 };
 
 const dark: typeof light = {
-  '--mm-body': '#0b0d14',
-  '--mm-hover': '#1b1f33',
-  '--mm-card': '#12162a',
-  '--mm-border': '#1f2440',
-  '--mm-text': '#e6e8f0',
-  '--mm-muted': '#8b91ab',
-  '--mm-pos': '#4ade80',
-  '--mm-neg': '#f87171',
+  '--mm-body': '#14171d',
+  '--mm-hover': '#2b323e',
+  '--mm-card': '#1f252f',
+  '--mm-border': '#323a47',
+  '--mm-text': '#f1f4fa',
+  '--mm-muted': '#b0b9ca',
+  '--mm-pos': '#b5cbf0',
+  '--mm-neg': '#ff8a8a',
   '--mm-warn-bg': '#2a1f0a',
   '--mm-warn-border': '#5c4211',
   '--mm-warn-text': '#fbbf24',
-  '--mm-hero': 'radial-gradient(120% 140% at 0% 0%, #3b2d8f 0%, #1a1f3a 55%, #12162a 100%)',
-  '--mm-accent-soft': '#1b1f33',
-  '--mm-accent-text': '#a99bff',
+  '--mm-hero': '#22385c',
+  '--mm-accent-soft': '#2b3850',
+  '--mm-accent-text': '#b5cbf0',
+  '--mm-btn': '#a9c2ea',
+  '--mm-btn-hover': '#bfd2f1',
+  '--mm-on-btn': '#16181d',
+  '--mm-chart-main': '#9db9e6',
+  '--mm-chart-soft': '#5d79a8',
+  '--mm-chart-accent': '#f0a07a',
+  '--rank-1': '#f0a07a',
+  '--rank-2': '#dbe6f8',
+  '--rank-3': '#a3bfe9',
+  '--rank-4': '#7090c4',
+  '--rank-5': '#48618c',
+  '--rank-6': '#8a4f33',
 };
 
 /** The same in both color schemes. */
 const shared: Record<string, string> = {
-  ...Object.fromEntries(CATEGORY_PALETTE.map((color, i) => [`--series-${i + 1}`, color])),
-  '--mm-logo': `linear-gradient(135deg, ${CATEGORY_PALETTE[0]}, ${CATEGORY_PALETTE[1]})`,
   '--mm-on-hero': '#ffffff',
   '--mm-on-hero-soft': 'rgba(255,255,255,.8)',
   '--mm-hero-badge': 'rgba(255,255,255,.2)',
@@ -83,7 +113,8 @@ const mantineSurface = (v: typeof light) => ({
   '--mantine-color-dimmed': v['--mm-muted'],
   '--mantine-color-placeholder': v['--mm-muted'],
   '--mantine-color-error': v['--mm-neg'],
-  '--mantine-color-violet-light-color': v['--mm-accent-text'],
+  '--mantine-color-brand-light-color': v['--mm-accent-text'],
+  '--mantine-color-anchor': v['--mm-accent-text'],
   '--mantine-color-red-light-color': v['--mm-neg'],
   '--mantine-color-gray-light-color': v['--mm-muted'],
   '--mantine-color-default': v['--mm-card'],
@@ -97,7 +128,11 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
   variables: shared,
   // Mantine's light red is too pale behind white text; its dark one is fine.
   light: { ...light, ...mantineSurface(light), '--mantine-color-red-filled': '#d02020', '--mantine-color-red-filled-hover': '#b81c1c' },
-  dark: { ...dark, ...mantineSurface(dark) },
+  dark: {
+    ...dark, ...mantineSurface(dark),
+    // Selected dates, page numbers and switches: Mantine puts white on these.
+    '--mantine-color-brand-filled': '#4a6ea8', '--mantine-color-brand-filled-hover': '#426499',
+  },
 });
 
 export const colorSchemeManager = localStorageColorSchemeManager({ key: 'mm-color-scheme' });

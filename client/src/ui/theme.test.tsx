@@ -1,8 +1,9 @@
 import { Button, DEFAULT_THEME } from '@mantine/core';
+import { screen } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 import { renderWithProviders } from '../test-utils';
 import indexHtml from '../../index.html?raw';
-import { CATEGORY_PALETTE, cssVariablesResolver, theme } from './theme';
+import { cssVariablesResolver, theme } from './theme';
 
 test('defaults to the light color scheme even when the OS prefers dark', () => {
   const original = window.matchMedia;
@@ -18,9 +19,9 @@ test('defaults to the light color scheme even when the OS prefers dark', () => {
   }
 });
 
-test('primary color shade 6 is #6d4cff and radius lg is 14px', () => {
-  expect(theme.primaryColor).toBe('violet');
-  expect(theme.colors!.violet![6]).toBe('#6d4cff');
+test('primary color shade 6 is #34568b and radius lg is 14px', () => {
+  expect(theme.primaryColor).toBe('brand');
+  expect(theme.colors!.brand![6]).toBe('#34568b');
   expect(theme.radius!.lg).toBe('14px');
 });
 
@@ -32,9 +33,12 @@ test('Mantine surfaces use the theme card and border colors (not Mantine dark gr
   }
 });
 
-test('chart series colors come from the category palette', () => {
-  const { variables } = cssVariablesResolver(DEFAULT_THEME);
-  CATEGORY_PALETTE.forEach((color, i) => expect(variables[`--series-${i + 1}`]).toBe(color));
+test('buttons take their text color with their background, so dark mode has dark on pale blue', () => {
+  renderWithProviders(<><Button>Save</Button><Button color="red">Delete</Button></>);
+  const vars = (name: string) => screen.getByRole('button', { name }).style;
+  expect(vars('Save').getPropertyValue('--button-bg')).toBe('var(--mm-btn)');
+  expect(vars('Save').getPropertyValue('--button-color')).toBe('var(--mm-on-btn)');
+  expect(vars('Delete').getPropertyValue('--button-bg')).toBe('var(--mantine-color-red-filled)');
 });
 
 test('hover on default controls uses our colors, not Mantine grey', () => {
@@ -74,7 +78,16 @@ describe('text contrast (WCAG AA, 4.5:1)', () => {
       .flatMap((text) => ['--mm-card', '--mm-body'].map((on) => [text, on])),
     ['--mm-accent-text', '--mm-accent-soft'],
     ['--mm-warn-text', '--mm-warn-bg'],
+    ['--mm-on-btn', '--mm-btn'],
   ];
+  test.each(['light', 'dark'] as const)('%s: chart colors stand out from the card (3:1)', (s) => {
+    for (const mark of ['--mm-chart-main', '--mm-chart-soft']) {
+      expect(contrast(schemes[s][mark], schemes[s]['--mm-card'])).toBeGreaterThanOrEqual(3);
+    }
+  });
+  test('white on selected dates and page numbers in dark mode', () => {
+    expect(contrast(schemes.dark['--mantine-color-brand-filled'], '#ffffff')).toBeGreaterThanOrEqual(4.5);
+  });
   test('white on the red buttons, and while hovered', () => {
     for (const red of ['--mantine-color-red-filled', '--mantine-color-red-filled-hover']) {
       expect(contrast(schemes.light[red], '#ffffff')).toBeGreaterThanOrEqual(4.5);

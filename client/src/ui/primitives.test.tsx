@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 import { formatEuros } from '../format';
 import { renderWithProviders } from '../test-utils';
-import { categoryColor } from './categoryColor';
+import { rankColor } from './rankColor';
 import { HeroCard } from './HeroCard';
 import { Money } from './Money';
 import { Sparkline } from './Sparkline';
@@ -23,12 +23,11 @@ describe('Money', () => {
   });
 });
 
-describe('categoryColor', () => {
-  test('is stable by id and neutral for null', () => {
-    expect(categoryColor(1)).toBe('#7c5cff');
-    expect(categoryColor(9)).toBe('#7c5cff');
-    expect(categoryColor(2)).toBe('#22d3ee');
-    expect(categoryColor(null)).toBe('#9ca3af');
+describe('rankColor', () => {
+  test('one color per place, the sixth and later sharing the last', () => {
+    expect(rankColor(0)).toBe('var(--rank-1)');
+    expect(rankColor(5)).toBe('var(--rank-6)');
+    expect(rankColor(12)).toBe('var(--rank-6)');
   });
 });
 

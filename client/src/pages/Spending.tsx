@@ -7,7 +7,6 @@ import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, T
 import { api } from '../api';
 import { formatEuros } from '../format';
 import { CardTitle } from '../ui/CardTitle';
-import { categoryColor } from '../ui/categoryColor';
 import { CategoryDot } from '../ui/CategoryDot';
 import { euroTick, legendText, longMonth, shortMonth, SingleMonthBars, tooltipItem, tooltipStyle, TrendChart } from '../ui/charts';
 import { EmptyState } from '../ui/EmptyState';
@@ -47,11 +46,11 @@ function CategoriesCard({ report: r }: { report: SpendingSummary }) {
       {r.byCategory.length === 0 ? <EmptyState message="No expenses this month." /> : (
         <>
           <div className="hbars">
-            {r.byCategory.map((c) => (
+            {r.byCategory.map((c, i) => (
               <div className={`hbar${comparable ? '' : ' hbar-plain'}`} key={c.categoryId ?? 'none'} title={`${c.name}: ${formatEuros(c.cents)} (previous month ${formatEuros(c.prevCents)})`}>
                 <span className="hbar-label"><CategoryDot categoryId={c.categoryId} /> {c.name}</span>
                 <span className="bar-track">
-                  <span className="bar-fill" data-testid={`bar-${c.name}`} style={{ width: `${(c.cents / max) * 100}%`, background: categoryColor(c.categoryId) }} />
+                  <span className="bar-fill" data-testid={`bar-${c.name}`} style={{ width: `${(c.cents / max) * 100}%`, background: i === 0 ? 'var(--mm-chart-accent)' : 'var(--mm-chart-main)' }} />
                 </span>
                 <Money cents={c.cents} size="sm" fw={600} />
                 {comparable && <span className="muted hbar-delta" data-testid={`delta-${c.name}`}>{deltaLabel(c.cents, c.prevCents)}</span>}
@@ -100,9 +99,9 @@ function HistoryCard({ report: r }: { report: SpendingSummary }) {
         <SingleMonthBars
           month={active[0].month}
           bars={[
-            { label: 'Income', cents: active[0].incomeCents, color: 'var(--series-1)' },
-            { label: 'Expenses', cents: active[0].expenseCents, color: 'var(--series-2)' },
-            { label: 'Net', cents: active[0].netCents, color: 'var(--series-3)', colorBySign: true },
+            { label: 'Income', cents: active[0].incomeCents, color: 'var(--mm-chart-soft)' },
+            { label: 'Expenses', cents: active[0].expenseCents, color: 'var(--mm-chart-main)' },
+            { label: 'Net', cents: active[0].netCents, color: 'var(--mm-chart-accent)', colorBySign: true },
           ]}
         />
       )}
@@ -124,9 +123,9 @@ function HistoryCard({ report: r }: { report: SpendingSummary }) {
                 cursor={{ fill: 'var(--mm-accent-soft)' }}
               />
               <Legend formatter={legendText} />
-              <Bar isAnimationActive={false} dataKey="incomeCents" name="Income" fill="var(--series-1)" radius={[4, 4, 0, 0]} />
-              <Bar isAnimationActive={false} dataKey="expenseCents" name="Expenses" fill="var(--series-2)" radius={[4, 4, 0, 0]} />
-              <Line isAnimationActive={false} dataKey="netCents" name="Net" stroke="var(--series-3)" strokeWidth={2} dot={{ r: 4 }} />
+              <Bar isAnimationActive={false} dataKey="incomeCents" name="Income" fill="var(--mm-chart-soft)" radius={[4, 4, 0, 0]} />
+              <Bar isAnimationActive={false} dataKey="expenseCents" name="Expenses" fill="var(--mm-chart-main)" radius={[4, 4, 0, 0]} />
+              <Line isAnimationActive={false} dataKey="netCents" name="Net" stroke="var(--mm-chart-accent)" strokeWidth={2} dot={{ r: 4 }} />
             </ComposedChart>
           </ResponsiveContainer>
         </TrendChart>

@@ -5,7 +5,7 @@ import { Money } from './Money';
 interface Props {
   label: string;
   cents?: number;
-  /** Negative in red, positive in green. */
+  /** Negative in red, positive in blue. */
   colorBySign?: boolean;
   testId?: string;
   /** Shown instead of (or, with `cents`, under) the amount. */

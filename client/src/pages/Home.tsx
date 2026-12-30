@@ -4,13 +4,13 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, AppNotRunningError } from '../api';
 import { currentMonthIso } from '../format';
-import { categoryColor } from '../ui/categoryColor';
 import { CategoryDot } from '../ui/CategoryDot';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorText } from '../ui/ErrorText';
 import { Money } from '../ui/Money';
 import { NetWorthHero } from '../ui/NetWorthHero';
 import { PageHeader } from '../ui/PageHeader';
+import { rankColor } from '../ui/rankColor';
 
 const RECENT_ROWS = 6;
 const TOP_CATEGORIES = 4;
@@ -100,8 +100,8 @@ function ThisMonthCard() {
           </Group>
           {total > 0 && (
             <Box my="sm" style={{ display: 'flex', height: 10, borderRadius: 999, overflow: 'hidden' }} aria-hidden="true">
-              {spent.map((c) => (
-                <span key={c.categoryId ?? 'none'} style={{ width: `${(c.cents / total) * 100}%`, background: categoryColor(c.categoryId) }} />
+              {spent.map((c, i) => (
+                <span key={c.categoryId ?? 'none'} style={{ width: `${(c.cents / total) * 100}%`, background: rankColor(i) }} />
               ))}
             </Box>
           )}

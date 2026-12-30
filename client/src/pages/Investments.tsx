@@ -16,7 +16,7 @@ import { showDone } from '../ui/toast';
 import { DateField, EuroInput, PercentInput } from '../ui/fields';
 import { Money } from '../ui/Money';
 import { PageHeader } from '../ui/PageHeader';
-import { CATEGORY_PALETTE } from '../ui/theme';
+import { rankColor } from '../ui/rankColor';
 import { useInvalidate } from '../useInvalidate';
 
 const TYPES: { value: Holding['type']; label: string }[] = [
@@ -53,7 +53,7 @@ function UpdateValue({ holding, onDone }: { holding: Holding; onDone: () => void
         <ErrorText error={save.error} save="Save value" />
         <Group justify="flex-end">
           <Button variant="default" onClick={cancel}>Cancel</Button>
-          <Button type="submit" variant="gradient" disabled={cents === null || save.isPending}>Save value</Button>
+          <Button type="submit" disabled={cents === null || save.isPending}>Save value</Button>
         </Group>
       </Stack>
     </form>
@@ -118,7 +118,7 @@ function Contributions({ holding }: { holding: Holding }) {
           />
           <EuroInput label="Contribution amount (€)" size="xs" w={150} required cents={cents} onChange={setCents} />
           <DateField label={kind === 'monthly' ? 'From' : 'On'} size="xs" w={130} required value={from} onChange={setFrom} />
-          <Button type="submit" variant="gradient" size="xs" disabled={cents === null || add.isPending}>Add</Button>
+          <Button type="submit" size="xs" disabled={cents === null || add.isPending}>Add</Button>
         </Group>
       </form>
       <ErrorText error={add.error} save="Add" />
@@ -238,7 +238,7 @@ function ManageHolding({ holding, onDone }: { holding?: Holding; onDone: () => v
               </Button>
             )}
             <Button variant="default" onClick={close}>{holding ? 'Close' : 'Cancel'}</Button>
-            <Button type="submit" variant="gradient" disabled={!valid || save.isPending}>Save holding</Button>
+            <Button type="submit" disabled={!valid || save.isPending}>Save holding</Button>
           </Group>
         </Stack>
       </form>
@@ -293,8 +293,8 @@ function ValueChart({ rows }: { rows: HoldingReportRow[] }) {
         <SingleMonthBars
           month={series[0].month}
           bars={[
-            { label: 'Put in', cents: series[0].contributedCents, color: 'var(--series-2)' },
-            { label: series[0].confirmed ? 'Value' : 'Value (est.)', cents: series[0].valueCents, color: 'var(--series-1)' },
+            { label: 'Put in', cents: series[0].contributedCents, color: 'var(--mm-chart-soft)' },
+            { label: series[0].confirmed ? 'Value' : 'Value (est.)', cents: series[0].valueCents, color: 'var(--mm-chart-main)' },
           ]}
         />
       )}
@@ -315,15 +315,15 @@ function ValueChart({ rows }: { rows: HoldingReportRow[] }) {
                 contentStyle={tooltipStyle} itemStyle={tooltipItem} isAnimationActive={false}
               />
               <Legend formatter={legendText} />
-              <Line isAnimationActive={false} dataKey="contributed" name="Put in" stroke="var(--series-2)" strokeWidth={2} dot={false} type="stepAfter" />
+              <Line isAnimationActive={false} dataKey="contributed" name="Put in" stroke="var(--mm-chart-soft)" strokeWidth={2} dot={false} type="stepAfter" />
               <Line isAnimationActive={false}
-                dataKey="value" name="Value (dashed = estimated)" stroke="var(--series-1)" strokeWidth={2} strokeDasharray="5 4"
+                dataKey="value" name="Value (dashed = estimated)" stroke="var(--mm-chart-main)" strokeWidth={2} strokeDasharray="5 4"
                 dot={(props: { cx?: number; cy?: number; payload?: { confirmed: boolean }; index?: number }) =>
                   props.payload?.confirmed
-                    ? <circle key={props.index} cx={props.cx} cy={props.cy} r={4} fill="var(--series-1)" stroke="var(--mm-card)" strokeWidth={2} />
+                    ? <circle key={props.index} cx={props.cx} cy={props.cy} r={4} fill="var(--mm-chart-main)" stroke="var(--mm-card)" strokeWidth={2} />
                     : <g key={props.index} />}
               />
-              <Line isAnimationActive={false} dataKey="confirmedValue" stroke="var(--series-1)" strokeWidth={2} dot={false} legendType="none" connectNulls={false} name="Confirmed" />
+              <Line isAnimationActive={false} dataKey="confirmedValue" stroke="var(--mm-chart-main)" strokeWidth={2} dot={false} legendType="none" connectNulls={false} name="Confirmed" />
             </LineChart>
           </ResponsiveContainer>
         </TrendChart>
@@ -336,7 +336,7 @@ function SplitCard({ title, data }: { title: string; data: { name: string; value
   const parts = data
     .filter((d) => d.value > 0)
     .sort((a, b) => b.value - a.value)
-    .map((d, i) => ({ ...d, color: CATEGORY_PALETTE[i % CATEGORY_PALETTE.length] }));
+    .map((d, i) => ({ ...d, color: rankColor(i) }));
   const total = parts.reduce((s, d) => s + d.value, 0);
   return (
     <Card>

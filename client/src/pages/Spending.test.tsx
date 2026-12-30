@@ -97,11 +97,19 @@ describe('Spending dashboard', () => {
     expect(screen.getByText(/No spending in October 2026 to compare with/)).toBeInTheDocument();
   });
 
+  test('the filters and the categories are see-through, the rest is solid', async () => {
+    m.spendingReport.mockResolvedValue(report());
+    renderPage();
+    expect((await screen.findByText('Expenses by category')).closest('.mantine-Card-root')).toHaveClass('glass');
+    expect(screen.getByRole('group', { name: 'Filters' })).toHaveClass('glass');
+    expect(screen.getByText('Top merchants').closest('.mantine-Card-root')).not.toHaveClass('glass');
+  });
+
   test('the month is shown in English and picking another one reloads the report', async () => {
     m.spendingReport.mockResolvedValue(report());
     renderPage();
     const user = userEvent.setup();
-    const picker = screen.getByLabelText('Month');
+    const picker = screen.getByLabelText(/^Month: /);
     await waitFor(() => expect(picker).toHaveTextContent('November 2026'));
     await user.click(picker);
     await user.click(await screen.findByRole('button', { name: 'Aug' }));

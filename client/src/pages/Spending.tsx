@@ -1,6 +1,7 @@
 import type { SpendingSummary } from '@mmm/shared/src/types';
-import { Anchor, Card, Group, Select, Skeleton, Stack, Text } from '@mantine/core';
+import { Anchor, Card, Select, Skeleton, Stack, Text } from '@mantine/core';
 import { MonthPickerInput } from '@mantine/dates';
+import { IconBuildingBank, IconCalendar } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -11,6 +12,7 @@ import { CategoryIcon } from '../ui/CategoryIcon';
 import { euroTick, legendText, longMonth, shortMonth, SingleMonthBars, tooltipItem, tooltipStyle, TrendChart } from '../ui/charts';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorText } from '../ui/ErrorText';
+import { FilterBar } from '../ui/FilterBar';
 import { Money } from '../ui/Money';
 import { PageHeader } from '../ui/PageHeader';
 import { StatCard } from '../ui/StatCard';
@@ -41,7 +43,7 @@ function CategoriesCard({ report: r }: { report: SpendingSummary }) {
   // Without a previous month every category would read "new", which says nothing.
   const comparable = r.byCategory.some((c) => c.prevCents > 0);
   return (
-    <Card>
+    <Card className="glass">
       <CardTitle>Expenses by category</CardTitle>
       {r.byCategory.length === 0 ? <EmptyState message="No expenses this month." /> : (
         <>
@@ -152,27 +154,27 @@ export default function Spending() {
   return (
     <div className="page">
       <PageHeader title="Spending" />
-      <Card mb="md">
-        <Group gap="sm" align="end">
-          <MonthPickerInput
-            label="Month"
-            placeholder="Latest month"
-            w={180}
-            valueFormat="MMMM YYYY"
-            value={shown ? `${shown}-01` : null}
-            onChange={(v) => { if (v) setParam('month', String(v).slice(0, 7)); }}
-          />
-          <Select
-            label="Account"
-            placeholder="All accounts"
-            clearable
-            w={180}
-            data={accounts.data?.map((a) => ({ value: String(a.id), label: a.name })) ?? []}
-            value={accountId === undefined ? null : String(accountId)}
-            onChange={(v) => setParam('accountId', v)}
-          />
-        </Group>
-      </Card>
+      <FilterBar>
+        <MonthPickerInput
+          aria-label={`Month: ${shown ? longMonth(shown) : 'Latest month'}`}
+          leftSection={<IconCalendar size={16} />}
+          placeholder="Latest month"
+          w={180}
+          valueFormat="MMMM YYYY"
+          value={shown ? `${shown}-01` : null}
+          onChange={(v) => { if (v) setParam('month', String(v).slice(0, 7)); }}
+        />
+        <Select
+          aria-label="Account"
+          leftSection={<IconBuildingBank size={16} />}
+          placeholder="All accounts"
+          clearable
+          w={180}
+          data={accounts.data?.map((a) => ({ value: String(a.id), label: a.name })) ?? []}
+          value={accountId === undefined ? null : String(accountId)}
+          onChange={(v) => setParam('accountId', v)}
+        />
+      </FilterBar>
       <ErrorText error={report.error ?? accounts.error} retry />
       {report.isLoading && <Skeleton height={320} radius="lg" />}
 

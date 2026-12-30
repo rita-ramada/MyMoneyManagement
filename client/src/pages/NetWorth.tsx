@@ -68,7 +68,7 @@ export default function NetWorth() {
       )}
       {series.length > 0 && (
         <Stack gap="md">
-          <NetWorthHero series={series} />
+          <NetWorthHero series={series} glass />
           <OverTimeCard series={series} />
         </Stack>
       )}

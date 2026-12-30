@@ -48,6 +48,12 @@ describe('Investments', () => {
     expect(within(card).getByText(/3,27\s?%/)).toBeInTheDocument();
   });
 
+  test('the holding cards are see-through, the charts are solid', async () => {
+    renderPage();
+    expect(await screen.findByRole('article')).toHaveClass('glass');
+    expect(screen.getByText('Split by type').closest('.mantine-Card-root')).not.toHaveClass('glass');
+  });
+
   test('updating the value posts a valuation in cents', async () => {
     renderPage();
     const user = userEvent.setup();

@@ -39,6 +39,16 @@ beforeEach(() => {
 });
 
 describe('Transactions — locked page', () => {
+  test('the filters are one see-through bar, each named for screen readers', async () => {
+    renderPage();
+    await screen.findByText('Mindpoint');
+    const bar = screen.getByRole('group', { name: 'Filters' });
+    expect(bar).toHaveClass('glass');
+    for (const name of ['Account', 'Category']) expect(within(bar).getByRole('textbox', { name })).toBeInTheDocument();
+    expect(within(bar).getByLabelText('Month: Any month')).toBeInTheDocument();
+    expect(within(bar).getByLabelText('Search')).toBeInTheDocument();
+  });
+
   test('locked by default', async () => {
     renderPage();
     expect(await screen.findByText('Mindpoint')).toBeInTheDocument();

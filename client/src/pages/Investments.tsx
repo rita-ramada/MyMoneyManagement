@@ -372,13 +372,13 @@ function SplitCard({ title, data }: { title: string; data: { name: string; value
 
 function HoldingCard({ row: r, onUpdate, onManage }: { row: HoldingReportRow; onUpdate: () => void; onManage: () => void }) {
   return (
-    <Card component="article">
+    <Card component="article" className="glass">
       <Group justify="space-between" wrap="nowrap" align="start" gap="xs">
         <Text fw={700}>{r.holding.name}</Text>
         <span style={{ flex: 'none' }}><ConfirmedLabel row={r} /></span>
       </Group>
       <Text size="xs" c="dimmed">{typeLabel(r.holding.type)}</Text>
-      <Text mt="xs" lh={1.2}><Money cents={r.latest?.valueCents ?? 0} fw={700} size="1.6rem" /></Text>
+      <Text mt="xs" lh={1.2}><Money cents={r.latest?.valueCents ?? 0} fw={400} size="1.6rem" /></Text>
       <Group gap={6} mt={4}>
         <Money cents={r.gainCents} colorBySign fw={600} size="sm" />
         <Text span size="sm" c="dimmed" className="num">({pct.format(r.gainPct)})</Text>

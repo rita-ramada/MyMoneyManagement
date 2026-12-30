@@ -66,7 +66,7 @@ function ThisMonthCard() {
   const total = spent.reduce((s, c) => s + c.cents, 0);
 
   return (
-    <Card>
+    <Card className="glass">
       <Group justify="space-between" mb="xs">
         <Text fz={17} fw={500}>This month</Text>
         <Group gap="xs">

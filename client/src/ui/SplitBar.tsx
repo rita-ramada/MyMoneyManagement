@@ -5,8 +5,8 @@ export function SplitBar({ bankCents, investmentsCents }: { bankCents: number; i
   const width = (cents: number) => `${(cents / total) * 100}%`;
   return (
     <div className="split-bar" data-testid="split-bar" aria-hidden="true">
-      <span style={{ width: width(bankCents), background: 'var(--mm-chart-accent)' }} />
-      <span style={{ width: width(investmentsCents), background: 'var(--mm-chart-main)' }} />
+      {bankCents > 0 && <span style={{ width: width(bankCents), background: 'var(--mm-chart-accent)' }} />}
+      {investmentsCents > 0 && <span style={{ width: width(investmentsCents), background: 'var(--mm-chart-main)' }} />}
     </div>
   );
 }

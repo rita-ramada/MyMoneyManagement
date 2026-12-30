@@ -69,6 +69,10 @@ tr.dim td { color: var(--mm-muted); }
 .page-header { background: var(--mm-card); border: 1px solid var(--mm-border); border-radius: 34px; box-shadow: var(--mm-shadow); padding: 9px 9px 9px 26px; }
 @media (max-width: 47.99em) { .page-header { padding: 12px 12px 12px 20px; } }
 
+/* Filters: a slim row of pills, only as wide as they need */
+.filter-bar { display: flex; flex-wrap: wrap; gap: 8px; width: fit-content; max-width: 100%; margin-bottom: 16px; padding: 9px; border-radius: 34px; }
+@media (max-width: 47.99em) { .filter-bar { width: auto; border-radius: 28px; } .filter-bar > * { flex: 1 1 calc(50% - 4px); width: auto; min-width: 0; } }
+
 /* Headline amounts */
 .big-money { display: block; font-size: 54px; font-weight: 300; line-height: 1.1; letter-spacing: -0.02em; white-space: nowrap; }
 .big-money-cents { font-size: 0.42em; letter-spacing: 0; color: var(--mm-muted); }
@@ -125,14 +129,20 @@ tr.dim td { color: var(--mm-muted); }
 .backdrop span:nth-child(1) { width: 360px; height: 360px; top: 40px; right: -90px; background: var(--mm-shape-1); }
 .backdrop span:nth-child(2) { width: 440px; height: 440px; bottom: -40px; right: 180px; background: var(--mm-shape-2); }
 .backdrop span:nth-child(3) { width: 320px; height: 320px; bottom: 60px; left: -150px; background: var(--mm-shape-3); }
+@media (min-width: 48em) {
+  .backdrop-left span:nth-child(1) { right: auto; left: 330px; }
+  .backdrop-left span:nth-child(2) { right: auto; left: 60px; }
+  .backdrop-left span:nth-child(3) { display: none; }
+}
 @media (max-width: 47.99em) {
   .backdrop span:nth-child(1) { width: 300px; height: 300px; right: -120px; }
   .backdrop span:nth-child(2) { width: 340px; height: 340px; right: auto; left: -130px; }
   .backdrop span:nth-child(3) { display: none; }
 }
-.glass { background: var(--mm-glass); border: 1px solid var(--mm-glass-border); box-shadow: var(--mm-shadow); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); --mm-muted: var(--mm-glass-muted); }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .glass { background: var(--mm-card); } }
-@media (prefers-reduced-transparency: reduce) { .glass { background: var(--mm-card); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+/* !important: a card's own colors are inline. */
+.glass { background: var(--mm-glass) !important; border: 1px solid var(--mm-glass-border) !important; box-shadow: var(--mm-shadow); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); --mm-muted: var(--mm-glass-muted); --mantine-color-dimmed: var(--mm-glass-muted); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .glass { background: var(--mm-card) !important; } }
+@media (prefers-reduced-transparency: reduce) { .glass { background: var(--mm-card) !important; -webkit-backdrop-filter: none; backdrop-filter: none; } }
 
 /* App shell: floating menu (136px with its margins) and phone tab bar */
 .rail-shell { background: transparent; padding: 20px; }
@@ -152,6 +162,8 @@ tr.dim td { color: var(--mm-muted); }
   .rail-item { gap: 2px; }
   .rail-icon { width: 32px; height: 32px; }
 }
+/* Too short even for that (or zoomed in): show that there is more below. */
+@media (max-height: 480px) { .rail { scrollbar-width: thin; } }
 .tabbar-shell { background: transparent; padding: 0 12px 12px; }
 .tabbar { height: 100%; border-radius: 30px; display: flex; justify-content: space-around; align-items: center; background: var(--mm-card); border: 1px solid var(--mm-border); box-shadow: var(--mm-shadow); }
 .tabbar .rail-item { width: 70px; }

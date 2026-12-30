@@ -23,13 +23,15 @@ interface Props {
   to?: string;
   /** The small trend line; off where a full chart sits right below. */
   trend?: boolean;
+  /** See-through, where this is the page's main card. */
+  glass?: boolean;
 }
 
 /** The net worth card, the same on Home and on the Net worth page. */
-export function NetWorthHero({ series, to, trend = false }: Props) {
+export function NetWorthHero({ series, to, trend = false, glass }: Props) {
   const last = series[series.length - 1];
   return (
-    <HeroCard label="Net worth" cents={last.totalCents} change={netWorthChange(series)} to={to}>
+    <HeroCard label="Net worth" cents={last.totalCents} change={netWorthChange(series)} to={to} glass={glass}>
       {trend && (series.length < 2
         ? <Text size="xs" mt="sm" c="dimmed">The trend appears once there's a second month.</Text>
         : <Box mt="xs"><Sparkline values={series.map((p) => p.totalCents)} /></Box>)}

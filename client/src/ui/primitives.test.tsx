@@ -73,6 +73,11 @@ describe('SplitBar', () => {
     expect(parts()).toEqual(['25%', '75%']);
   });
 
+  test.each([[25000, 0], [0, 25000]])('%i and %i: a part with nothing in it is not drawn', (bank, investments) => {
+    renderWithProviders(<SplitBar bankCents={bank} investmentsCents={investments} />);
+    expect(parts()).toEqual(['100%']);
+  });
+
   test.each([[-100, 75000], [25000, -1], [0, 0]])('%i and %i can not be drawn as parts, so there is no bar', (bank, investments) => {
     renderWithProviders(<SplitBar bankCents={bank} investmentsCents={investments} />);
     expect(screen.queryByTestId('split-bar')).toBeNull();

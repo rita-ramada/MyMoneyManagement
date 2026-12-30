@@ -12,6 +12,8 @@ interface Props {
   change?: HeroChange | null;
   /** Makes the whole card a link. */
   to?: string;
+  /** See-through: at most one main card per page. */
+  glass?: boolean;
   children?: ReactNode;
 }
 
@@ -25,7 +27,7 @@ function badgeText({ cents, pct, vsLabel }: HeroChange): string {
 }
 
 /** The card with the page's headline figure. */
-export function HeroCard({ label, cents, change, to, children }: Props) {
+export function HeroCard({ label, cents, change, to, glass, children }: Props) {
   const body = (
     <>
       <Text size="sm" c="dimmed">{label}</Text>
@@ -38,5 +40,5 @@ export function HeroCard({ label, cents, change, to, children }: Props) {
   );
   return to
     ? <Card component={Link} to={to} className="card-link">{body}</Card>
-    : <Card>{body}</Card>;
+    : <Card className={glass ? 'glass' : undefined}>{body}</Card>;
 }

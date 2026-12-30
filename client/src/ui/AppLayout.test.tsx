@@ -16,7 +16,7 @@ beforeEach(() => {
   for (const f of Object.values(m)) { f.mockReset(); f.mockResolvedValue([]); }
   m.spendingReport.mockResolvedValue({
     month: '2026-11', byCategory: [], totalExpenseCents: 0, totalIncomeCents: 0, investedCents: 0,
-    uncategorizedCount: 0, topMerchants: [], last12: [],
+    uncategorizedCount: 0, paidCents: 0, topMerchants: [], last12: [],
   });
   m.getSettings.mockResolvedValue({ transferPatterns: [], aiEnabled: false, aiConfigured: false });
   m.investmentsReport.mockResolvedValue({ holdings: [] });

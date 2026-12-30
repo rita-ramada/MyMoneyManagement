@@ -43,23 +43,8 @@ tr.dim td { color: var(--mm-muted); }
 .split-legend li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto 44px; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--mm-border); }
 .split-legend li:last-child { border-bottom: 0; }
 
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); gap: 12px; }
 .bar-track { height: 12px; border-radius: 999px; background: var(--mm-body); overflow: hidden; }
 .bar-fill { display: block; height: 100%; border-radius: 999px; min-width: 2px; }
-
-.hbars { display: flex; flex-direction: column; gap: 10px; }
-.hbar { display: grid; grid-template-columns: minmax(120px, 170px) 1fr 84px 56px; align-items: center; gap: 8px; }
-.hbar.hbar-plain { grid-template-columns: minmax(120px, 170px) 1fr 84px; }
-.hbar-label { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 0.9rem; }
-.hbar-label > :last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* No room for the name beside its bar on a phone: it goes above. */
-@media (max-width: 47.99em) {
-  .hbar { grid-template-columns: 1fr 84px 56px; row-gap: 4px; }
-  .hbar.hbar-plain { grid-template-columns: 1fr 84px; }
-  .hbar-label { grid-column: 1 / -1; }
-}
-.hbar > .num { text-align: right; }
-.hbar-delta { font-size: 0.8rem; text-align: right; }
 
 .month-bars { display: flex; flex-direction: column; gap: 10px; }
 .month-bar { display: grid; grid-template-columns: 110px 1fr 110px; align-items: center; gap: 8px; }
@@ -107,6 +92,8 @@ tr.dim td { color: var(--mm-muted); }
 .month-pick:hover { background: var(--mm-hover); }
 .month-pick[aria-pressed='true'] { background: var(--mm-accent-soft); color: var(--mm-accent-text); font-weight: 500; }
 .month-pick[aria-pressed='true'] .month-pick-number { font-weight: 400; }
+/* Five of them on the narrowest phones */
+@media (max-width: 359px) { .month-strip { gap: 0; } .month-pick { min-width: 0; padding: 4px 8px; } }
 .trend-months { position: relative; height: 18px; margin-top: 4px; font-size: 12px; color: var(--mm-muted); }
 .trend-months span { position: absolute; }
 .home-row { border-bottom: 1px solid var(--mm-border); }
@@ -115,6 +102,21 @@ tr.dim td { color: var(--mm-muted); }
 .category-icon { display: inline-grid; place-items: center; flex: none; border-radius: 50%; vertical-align: middle; background: var(--mm-accent-soft); color: var(--mm-accent-text); }
 .num { font-variant-numeric: tabular-nums; }
 @media (max-width: 1100px) { .home-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } .home-grid > .home-ring { grid-column: 1; grid-row: auto; } }
+
+/* Spending */
+.spending-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); grid-template-rows: auto auto 1fr; gap: 16px; align-items: start; }
+.spending-grid > * { grid-column: 2; min-width: 0; }
+.spending-grid > .spending-ring { grid-column: 1; grid-row: 1 / span 3; }
+@media (max-width: 1100px) { .spending-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } .spending-grid > *, .spending-grid > .spending-ring { grid-column: 1; grid-row: auto; } }
+.spending-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 12px; }
+.spending-months { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.spending-pickers { flex: 1 1 306px; max-width: 348px; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.spending-pickers > * { flex: 1 1 130px; min-width: 0; }
+@media (max-width: 47.99em) { .spending-pickers { max-width: none; flex-basis: 100%; } }
+.spending-figures { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 36px; margin-top: 18px; }
+.spending-list { margin-top: 16px; }
+.spending-group { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--mm-border); }
+.merchants td:first-child { overflow-wrap: anywhere; }
 
 /* Transactions: the table runs edge to edge, so its outer columns keep clear of the round corners */
 .edge-table th:first-child, .edge-table td:first-child { padding-left: var(--mm-card-padding); }

@@ -47,18 +47,30 @@ export function SpendingRing({ parts, children }: { parts: RingPart[]; children:
   );
 }
 
-/** What the ring shows, with the exact figures. */
-export function RingList({ parts, showChange }: { parts: RingPart[]; showChange: boolean }) {
+function detail(p: RingPart, showChange: boolean): string {
+  if (p.cents < 0) return 'refunded';
+  const change = showChange && p.prevCents !== null ? deltaLabel(p.cents, p.prevCents) : null;
+  return [p.cents > 0 && shareLabel(p.share), change].filter(Boolean).join(' · ');
+}
+
+interface ListProps {
+  parts: RingPart[];
+  showChange: boolean;
+  label?: string;
+  /** Place in the ring of the first row, for its color; null when the rows aren't in the ring. */
+  firstRank?: number | null;
+}
+
+/** Categories with the exact figures. */
+export function RingList({ parts, showChange, label = 'Spending by category', firstRank = 0 }: ListProps) {
   return (
-    <ul className="ring-list" aria-label="Spending by category">
+    <ul className="ring-list" aria-label={label}>
       {parts.map((p, i) => (
         <li key={p.key}>
-          <CategoryIcon categoryId={p.categoryId} rest={p.isRest} rank={i} size={40} />
+          <CategoryIcon categoryId={p.categoryId} rest={p.isRest} rank={firstRank === null ? undefined : firstRank + i} size={40} />
           <div className="ring-list-name">
-            <Text size="sm" fw={500} truncate>{p.name}</Text>
-            <Text size="xs" c="dimmed">
-              {shareLabel(p.share)}{showChange && p.prevCents !== null && ` · ${deltaLabel(p.cents, p.prevCents)}`}
-            </Text>
+            <Text size="sm" fw={500} truncate title={p.name}>{p.name}</Text>
+            <Text size="xs" c="dimmed">{detail(p, showChange)}</Text>
           </div>
           <Money cents={p.cents} />
         </li>

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { MIN_ARC, ringArcs, ringParts, shareLabel } from './ring';
+import { isComparable, listGroups, MIN_ARC, ringArcs, ringParts, shareLabel } from './ring';
 
 const cats = (...cents: number[]) => cents.map((c, i) => ({ categoryId: i + 1, name: `Cat ${i + 1}`, cents: c, prevCents: 100 }));
 
@@ -27,6 +27,38 @@ describe('ringParts', () => {
   test('the shares add up to the whole', () => {
     expect(ringParts(cats(61, 50, 43, 30, 21, 10, 5, 3)).reduce((s, p) => s + p.share, 0)).toBeCloseTo(1, 10);
   });
+});
+
+describe('listGroups', () => {
+  const names = (parts: { name: string }[]) => parts.map((p) => p.name);
+
+  test('with more than six, the small ones are the ones inside the ring\'s "Everything else"', () => {
+    const all = cats(80, 70, 60, 50, 40, 30, 20, 10);
+    const g = listGroups(all, true);
+    expect(names(g.main)).toEqual(['Cat 1', 'Cat 2', 'Cat 3', 'Cat 4', 'Cat 5']);
+    expect(names(g.rest)).toEqual(['Cat 6', 'Cat 7', 'Cat 8']);
+    expect(g.restShare).toBeCloseTo(ringParts(all)[5].share, 10);
+    expect(g.rest[0].share).toBeCloseTo(30 / 360, 10);
+  });
+
+  test('up to six there is one group', () => {
+    const g = listGroups(cats(60, 50, 40, 30, 20, 10), true);
+    expect(g.main).toHaveLength(6);
+    expect(g.rest).toEqual([]);
+    expect(g.other).toEqual([]);
+  });
+
+  test('refunded ones always, those without spending only once the month is over', () => {
+    expect(names(listGroups(cats(60, 0, -1500), true).other)).toEqual(['Cat 2', 'Cat 3']);
+    expect(names(listGroups(cats(60, 0, -1500), false).other)).toEqual(['Cat 3']);
+  });
+});
+
+test('comparable: the month is over and the one before had spending', () => {
+  const r = (month: string, prevCents: number) => ({ month, byCategory: [{ categoryId: 1, name: 'A', cents: 5, prevCents }] });
+  expect(isComparable(r('2026-10', 5), '2026-11')).toBe(true);
+  expect(isComparable(r('2026-11', 5), '2026-11')).toBe(false);
+  expect(isComparable(r('2026-10', 0), '2026-11')).toBe(false);
 });
 
 describe('ringArcs', () => {

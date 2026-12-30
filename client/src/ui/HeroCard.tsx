@@ -1,7 +1,7 @@
 import { Card, Text } from '@mantine/core';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { formatEuros } from '../format';
+import { formatEuros, formatPct } from '../format';
 import { BigMoney } from './BigMoney';
 
 export interface HeroChange { cents: number; pct: number | null; vsLabel: string }
@@ -17,12 +17,10 @@ interface Props {
   children?: ReactNode;
 }
 
-const pctFmt = new Intl.NumberFormat('pt-PT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-
 function badgeText({ cents, pct, vsLabel }: HeroChange): string {
   const arrow = cents < 0 ? '▼' : '▲';
   const amount = cents > 0 ? `+${formatEuros(cents)}` : formatEuros(cents);
-  const pctPart = pct === null ? '' : `${pctFmt.format(Math.abs(pct))}% · `;
+  const pctPart = pct === null ? '' : `${formatPct(Math.abs(pct))}% · `;
   return `${arrow} ${pctPart}${amount} vs ${vsLabel}`;
 }
 

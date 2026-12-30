@@ -7,6 +7,9 @@ export const shortMonth = (m: string) =>
   new Date(`${m}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' });
 export const longMonth = (m: string) =>
   new Date(`${m}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+/** Without the year: "November" and "Nov". */
+export const monthName = (m: string) => new Date(`${m}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'long' });
+export const shortMonthName = (m: string) => new Date(`${m}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'short' });
 export const euroTick = (cents: number) => `${Math.round(cents / 100)} €`;
 export const tooltipStyle = {
   background: 'var(--mm-card)', border: '1px solid var(--mm-border)', borderRadius: 10, color: 'var(--mm-text)',

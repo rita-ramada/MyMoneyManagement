@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { formatEuros, parseNumber, shiftMonth } from './format';
+import { formatEuros, formatPct, parseNumber, shiftMonth } from './format';
 
 const norm = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ');
 
@@ -29,6 +29,11 @@ describe('parseNumber', () => {
   });
 });
 
-test.each([['2026-11', -1, '2026-10'], ['2027-01', -1, '2026-12'], ['2026-12', 1, '2027-01'], ['2026-02', -3, '2025-11']])('shiftMonth(%s, %i) is %s', (month, by, result) => {
+test('formatPct has one decimal, with a comma', () => {
+  expect(formatPct(8.94)).toBe('8,9');
+  expect(formatPct(5)).toBe('5,0');
+});
+
+test.each([['2026-11', -1, '2026-10'], ['2027-01', -1, '2026-12'], ['2026-12', 1, '2027-01'], ['2026-02', -3, '2025-11'], ['1000-02', -4, '0999-10']])('shiftMonth(%s, %i) is %s', (month, by, result) => {
   expect(shiftMonth(month, by)).toBe(result);
 });

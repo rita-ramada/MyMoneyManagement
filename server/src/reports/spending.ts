@@ -8,7 +8,7 @@ export function shiftMonth(month: string, delta: number): string {
 
 type Kinds = Map<number, Category['kind']>;
 
-/** Net expense (positive cents) per category id, null = uncategorized; each floored at 0. */
+/** Net expense per category id, null = uncategorized; negative when more was refunded than spent. */
 function expenseByCategory(txs: Transaction[], kinds: Kinds): Map<number | null, number> {
   const net = new Map<number | null, number>();
   for (const t of txs) {
@@ -18,7 +18,6 @@ function expenseByCategory(txs: Transaction[], kinds: Kinds): Map<number | null,
       net.set(t.categoryId, (net.get(t.categoryId) ?? 0) - t.amountCents);
     }
   }
-  for (const [k, v] of net) net.set(k, Math.max(0, v));
   return net;
 }
 
@@ -27,6 +26,9 @@ function sum(values: Iterable<number>): number {
   for (const v of values) s += v;
   return s;
 }
+
+/** A category with a net refund doesn't lower the total. */
+const totalExpense = (net: Map<number | null, number>) => sum([...net.values()].map((v) => Math.max(0, v)));
 
 function incomeCents(txs: Transaction[], kinds: Kinds): number {
   return sum(
@@ -53,8 +55,8 @@ export function spendingSummary(txs: Transaction[], categories: Category[], mont
   const byCategory: SpendingSummary['byCategory'] = [];
   for (const id of new Set([...cur.keys(), ...prev.keys()])) {
     const cents = cur.get(id) ?? 0;
-    const prevCents = prev.get(id) ?? 0;
-    if (cents <= 0 && prevCents <= 0) continue;
+    const prevCents = Math.max(0, prev.get(id) ?? 0);
+    if (cents === 0 && prevCents === 0) continue;
     byCategory.push({ categoryId: id, name: id === null ? 'Uncategorized' : (names.get(id) ?? ''), cents, prevCents });
   }
   byCategory.sort((a, b) => b.cents - a.cents || a.name.localeCompare(b.name));
@@ -64,10 +66,13 @@ export function spendingSummary(txs: Transaction[], categories: Category[], mont
     inMonth.filter((t) => t.categoryId !== null && investingIds.has(t.categoryId)).map((t) => t.amountCents),
   );
 
+  let paidCents = 0;
   const merchants = new Map<string, { cents: number; count: number }>();
   for (const t of inMonth) {
     const isExpense = t.amountCents < 0 && (t.categoryId === null || kinds.get(t.categoryId) === 'expense');
-    if (!isExpense || t.merchantKey === '') continue;
+    if (!isExpense) continue;
+    paidCents -= t.amountCents;
+    if (t.merchantKey === '') continue;
     const m = merchants.get(t.merchantKey) ?? { cents: 0, count: 0 };
     m.cents -= t.amountCents;
     m.count += 1;
@@ -83,17 +88,18 @@ export function spendingSummary(txs: Transaction[], categories: Category[], mont
     const m = shiftMonth(month, -i);
     const rows = byMonth.get(m) ?? [];
     const income = incomeCents(rows, kinds);
-    const expense = sum(expenseByCategory(rows, kinds).values());
+    const expense = totalExpense(expenseByCategory(rows, kinds));
     last12.push({ month: m, incomeCents: income, expenseCents: expense, netCents: income - expense });
   }
 
   return {
     month,
     byCategory,
-    totalExpenseCents: sum(cur.values()),
+    totalExpenseCents: totalExpense(cur),
     totalIncomeCents: incomeCents(inMonth, kinds),
     investedCents,
     uncategorizedCount: inMonth.filter((t) => t.categoryId === null).length,
+    paidCents,
     topMerchants,
     last12,
   };

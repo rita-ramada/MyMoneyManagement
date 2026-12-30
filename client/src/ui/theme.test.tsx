@@ -69,8 +69,10 @@ describe('index.html before the app loads', () => {
 });
 
 describe('text contrast (WCAG AA, 4.5:1)', () => {
+  const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const toHex = (channels: number[]) => `#${channels.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`;
   const luminance = (hex: string) => {
-    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    const [r, g, b] = rgb(hex).map((c) => c / 255)
       .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
@@ -94,6 +96,18 @@ describe('text contrast (WCAG AA, 4.5:1)', () => {
   test('white on selected dates and page numbers in dark mode', () => {
     expect(contrast(schemes.dark['--mantine-color-brand-filled'], '#ffffff')).toBeGreaterThanOrEqual(4.5);
   });
+  /** The see-through color as it looks on top of another. */
+  const over = (rgba: string, behind: string) => {
+    const [r, g, b, alpha] = rgba.match(/[\d.]+/g)!.map(Number);
+    return toHex(rgb(behind).map((c, i) => [r, g, b][i] * alpha + c * (1 - alpha)));
+  };
+  test.each((['light', 'dark'] as const).flatMap((s) => ['--mm-body', '--mm-shape-1', '--mm-shape-2', '--mm-shape-3'].map((behind) => [s, behind] as const)))(
+    '%s: text on glass over %s', (s, behind) => {
+      const glass = over(schemes[s]['--mm-glass'], schemes[s][behind]);
+      for (const text of ['--mm-text', '--mm-glass-muted', '--mm-accent-text', '--mm-neg']) {
+        expect(contrast(schemes[s][text], glass)).toBeGreaterThanOrEqual(4.5);
+      }
+    });
   test('white on the red buttons, and while hovered', () => {
     for (const red of ['--mantine-color-red-filled', '--mantine-color-red-filled-hover']) {
       expect(contrast(schemes.light[red], '#ffffff')).toBeGreaterThanOrEqual(4.5);

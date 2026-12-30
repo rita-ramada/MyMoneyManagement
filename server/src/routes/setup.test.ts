@@ -131,11 +131,23 @@ describe('categories', () => {
     const put = await request(app)
       .put(`/api/categories/${created.body.id}`)
       .send({ name: 'Pet care', kind: 'expense' });
-    expect(put.body).toEqual({ id: created.body.id, name: 'Pet care', kind: 'expense' });
+    expect(put.body).toEqual({ id: created.body.id, name: 'Pet care', kind: 'expense', icon: null });
     const dup = await request(app).post('/api/categories').send({ name: 'Groceries', kind: 'expense' });
     expect(dup.status).toBe(400);
     expect((await request(app).put('/api/categories/999').send({ name: 'x', kind: 'income' })).status).toBe(404);
     expect((await request(app).post('/api/categories').send({ name: 'x', kind: 'bogus' })).status).toBe(400);
+  });
+
+  test('an icon is saved, kept when a change leaves it out, cleared by null, and must be a known one', async () => {
+    const send = (path: string, body: object, method: 'post' | 'put' = 'put') => request(app)[method](path).send(body);
+    const created = await send('/api/categories', { name: 'Pets', kind: 'expense', icon: 'paw' }, 'post');
+    expect(created.body.icon).toBe('paw');
+    const url = `/api/categories/${created.body.id}`;
+    expect((await send(url, { name: 'Animals', kind: 'expense' })).body).toEqual({ id: created.body.id, name: 'Animals', kind: 'expense', icon: 'paw' });
+    expect((await send(url, { name: 'Animals', kind: 'expense', icon: 'nope' })).status).toBe(400);
+    expect((await send(url, { name: 'Animals', kind: 'expense', icon: null })).body.icon).toBeNull();
+    const list = (await request(app).get('/api/categories')).body as { name: string; icon: string | null }[];
+    expect(list.find((c) => c.name === 'Animals')!.icon).toBeNull();
   });
 });
 

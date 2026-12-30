@@ -1,17 +1,18 @@
 import type { SpendingSummary } from '@mmm/shared/src/types';
-import { Anchor, Card, Group, Select, Skeleton, Stack, Text } from '@mantine/core';
+import { Anchor, Card, Select, Skeleton, Stack, Text } from '@mantine/core';
 import { MonthPickerInput } from '@mantine/dates';
+import { IconBuildingBank, IconCalendar } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '../api';
 import { formatEuros } from '../format';
 import { CardTitle } from '../ui/CardTitle';
-import { categoryColor } from '../ui/categoryColor';
-import { CategoryDot } from '../ui/CategoryDot';
+import { CategoryIcon } from '../ui/CategoryIcon';
 import { euroTick, legendText, longMonth, shortMonth, SingleMonthBars, tooltipItem, tooltipStyle, TrendChart } from '../ui/charts';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorText } from '../ui/ErrorText';
+import { FilterBar } from '../ui/FilterBar';
 import { Money } from '../ui/Money';
 import { PageHeader } from '../ui/PageHeader';
 import { StatCard } from '../ui/StatCard';
@@ -42,16 +43,16 @@ function CategoriesCard({ report: r }: { report: SpendingSummary }) {
   // Without a previous month every category would read "new", which says nothing.
   const comparable = r.byCategory.some((c) => c.prevCents > 0);
   return (
-    <Card>
+    <Card className="glass">
       <CardTitle>Expenses by category</CardTitle>
       {r.byCategory.length === 0 ? <EmptyState message="No expenses this month." /> : (
         <>
           <div className="hbars">
-            {r.byCategory.map((c) => (
+            {r.byCategory.map((c, i) => (
               <div className={`hbar${comparable ? '' : ' hbar-plain'}`} key={c.categoryId ?? 'none'} title={`${c.name}: ${formatEuros(c.cents)} (previous month ${formatEuros(c.prevCents)})`}>
-                <span className="hbar-label"><CategoryDot categoryId={c.categoryId} /> {c.name}</span>
+                <span className="hbar-label"><CategoryIcon categoryId={c.categoryId} size={24} /><span>{c.name}</span></span>
                 <span className="bar-track">
-                  <span className="bar-fill" data-testid={`bar-${c.name}`} style={{ width: `${(c.cents / max) * 100}%`, background: categoryColor(c.categoryId) }} />
+                  <span className="bar-fill" data-testid={`bar-${c.name}`} style={{ width: `${(c.cents / max) * 100}%`, background: i === 0 ? 'var(--mm-chart-accent)' : 'var(--mm-chart-main)' }} />
                 </span>
                 <Money cents={c.cents} size="sm" fw={600} />
                 {comparable && <span className="muted hbar-delta" data-testid={`delta-${c.name}`}>{deltaLabel(c.cents, c.prevCents)}</span>}
@@ -100,9 +101,9 @@ function HistoryCard({ report: r }: { report: SpendingSummary }) {
         <SingleMonthBars
           month={active[0].month}
           bars={[
-            { label: 'Income', cents: active[0].incomeCents, color: 'var(--series-1)' },
-            { label: 'Expenses', cents: active[0].expenseCents, color: 'var(--series-2)' },
-            { label: 'Net', cents: active[0].netCents, color: 'var(--series-3)', colorBySign: true },
+            { label: 'Income', cents: active[0].incomeCents, color: 'var(--mm-chart-soft)' },
+            { label: 'Expenses', cents: active[0].expenseCents, color: 'var(--mm-chart-main)' },
+            { label: 'Net', cents: active[0].netCents, color: 'var(--mm-chart-accent)', colorBySign: true },
           ]}
         />
       )}
@@ -124,9 +125,9 @@ function HistoryCard({ report: r }: { report: SpendingSummary }) {
                 cursor={{ fill: 'var(--mm-accent-soft)' }}
               />
               <Legend formatter={legendText} />
-              <Bar isAnimationActive={false} dataKey="incomeCents" name="Income" fill="var(--series-1)" radius={[4, 4, 0, 0]} />
-              <Bar isAnimationActive={false} dataKey="expenseCents" name="Expenses" fill="var(--series-2)" radius={[4, 4, 0, 0]} />
-              <Line isAnimationActive={false} dataKey="netCents" name="Net" stroke="var(--series-3)" strokeWidth={2} dot={{ r: 4 }} />
+              <Bar isAnimationActive={false} dataKey="incomeCents" name="Income" fill="var(--mm-chart-soft)" radius={[4, 4, 0, 0]} />
+              <Bar isAnimationActive={false} dataKey="expenseCents" name="Expenses" fill="var(--mm-chart-main)" radius={[4, 4, 0, 0]} />
+              <Line isAnimationActive={false} dataKey="netCents" name="Net" stroke="var(--mm-chart-accent)" strokeWidth={2} dot={{ r: 4 }} />
             </ComposedChart>
           </ResponsiveContainer>
         </TrendChart>
@@ -153,27 +154,27 @@ export default function Spending() {
   return (
     <div className="page">
       <PageHeader title="Spending" />
-      <Card mb="md">
-        <Group gap="sm" align="end">
-          <MonthPickerInput
-            label="Month"
-            placeholder="Latest month"
-            w={180}
-            valueFormat="MMMM YYYY"
-            value={shown ? `${shown}-01` : null}
-            onChange={(v) => { if (v) setParam('month', String(v).slice(0, 7)); }}
-          />
-          <Select
-            label="Account"
-            placeholder="All accounts"
-            clearable
-            w={180}
-            data={accounts.data?.map((a) => ({ value: String(a.id), label: a.name })) ?? []}
-            value={accountId === undefined ? null : String(accountId)}
-            onChange={(v) => setParam('accountId', v)}
-          />
-        </Group>
-      </Card>
+      <FilterBar>
+        <MonthPickerInput
+          aria-label={`Month: ${shown ? longMonth(shown) : 'Latest month'}`}
+          leftSection={<IconCalendar size={16} />}
+          placeholder="Latest month"
+          w={180}
+          valueFormat="MMMM YYYY"
+          value={shown ? `${shown}-01` : null}
+          onChange={(v) => { if (v) setParam('month', String(v).slice(0, 7)); }}
+        />
+        <Select
+          aria-label="Account"
+          leftSection={<IconBuildingBank size={16} />}
+          placeholder="All accounts"
+          clearable
+          w={180}
+          data={accounts.data?.map((a) => ({ value: String(a.id), label: a.name })) ?? []}
+          value={accountId === undefined ? null : String(accountId)}
+          onChange={(v) => setParam('accountId', v)}
+        />
+      </FilterBar>
       <ErrorText error={report.error ?? accounts.error} retry />
       {report.isLoading && <Skeleton height={320} radius="lg" />}
 

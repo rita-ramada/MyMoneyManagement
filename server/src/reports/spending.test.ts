@@ -3,11 +3,11 @@ import type { Category, Transaction } from '@mmm/shared/src/types';
 import { spendingSummary } from './spending';
 
 const cats: Category[] = [
-  { id: 1, name: 'Groceries', kind: 'expense' },
-  { id: 2, name: 'Shopping', kind: 'expense' },
-  { id: 3, name: 'Salary', kind: 'income' },
-  { id: 4, name: 'Transfers', kind: 'transfer' },
-  { id: 5, name: 'Investing', kind: 'transfer' },
+  { id: 1, name: 'Groceries', kind: 'expense', icon: null },
+  { id: 2, name: 'Shopping', kind: 'expense', icon: null },
+  { id: 3, name: 'Salary', kind: 'income', icon: null },
+  { id: 4, name: 'Transfers', kind: 'transfer', icon: null },
+  { id: 5, name: 'Investing', kind: 'transfer', icon: null },
 ];
 
 let n = 0;

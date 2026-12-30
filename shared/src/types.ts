@@ -1,7 +1,10 @@
 export type CategoryKind = 'expense' | 'income' | 'transfer';
 export type CategorySource = 'rule' | 'ai' | 'manual' | 'none';
 
-export interface Category { id: number; name: string; kind: CategoryKind }
+/** `icon` is a CategoryIconKey, or null for the plain tag. */
+export interface Category { id: number; name: string; kind: CategoryKind; icon: string | null }
+/** Leaving `icon` out keeps the saved one. */
+export interface CategoryInput { name: string; kind: CategoryKind; icon?: string | null }
 
 export interface Account {
   id: number;

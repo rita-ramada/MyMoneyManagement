@@ -6,7 +6,6 @@ import { useLocation } from 'react-router-dom';
 import { pickOption, renderWithProviders } from '../test-utils';
 import { api } from '../api';
 import { formatEuros } from '../format';
-import { categoryColor } from '../ui/categoryColor';
 import Spending, { sinceFirstData } from './Spending';
 
 vi.mock('../api', async (orig) => {
@@ -71,7 +70,7 @@ describe('Spending dashboard', () => {
     expect(screen.queryByRole('link', { name: /uncategorized/ })).not.toBeInTheDocument();
   });
 
-  test('a negative net is shown in red, a positive one in green', async () => {
+  test('a negative net is shown in red, a positive one in blue', async () => {
     m.spendingReport.mockResolvedValue(report({ totalIncomeCents: 1000, totalExpenseCents: 15228 }));
     const { unmount } = renderPage();
     const net = await screen.findByTestId('tile-net');
@@ -83,10 +82,11 @@ describe('Spending dashboard', () => {
     expect(within(await screen.findByTestId('tile-net')).getByText(/1\D?630,00/)).toHaveStyle({ color: 'var(--mm-pos)' });
   });
 
-  test('category bars use the category color', async () => {
+  test('the biggest category has the accent color, the others the main one', async () => {
     m.spendingReport.mockResolvedValue(report());
     renderPage();
-    expect(await screen.findByTestId('bar-Travel')).toHaveStyle({ background: categoryColor(2) });
+    expect(await screen.findByTestId('bar-Groceries')).toHaveStyle({ background: 'var(--mm-chart-accent)' });
+    expect(screen.getByTestId('bar-Travel')).toHaveStyle({ background: 'var(--mm-chart-main)' });
   });
 
   test('with nothing to compare against, no category is tagged "new"', async () => {
@@ -97,11 +97,19 @@ describe('Spending dashboard', () => {
     expect(screen.getByText(/No spending in October 2026 to compare with/)).toBeInTheDocument();
   });
 
+  test('the categories are see-through, the rest is solid', async () => {
+    m.spendingReport.mockResolvedValue(report());
+    renderPage();
+    expect((await screen.findByText('Expenses by category')).closest('.mantine-Card-root')).toHaveClass('glass');
+    expect(screen.getByRole('group', { name: 'Filters' })).not.toHaveClass('glass');
+    expect(screen.getByText('Top merchants').closest('.mantine-Card-root')).not.toHaveClass('glass');
+  });
+
   test('the month is shown in English and picking another one reloads the report', async () => {
     m.spendingReport.mockResolvedValue(report());
     renderPage();
     const user = userEvent.setup();
-    const picker = screen.getByLabelText('Month');
+    const picker = screen.getByLabelText(/^Month: /);
     await waitFor(() => expect(picker).toHaveTextContent('November 2026'));
     await user.click(picker);
     await user.click(await screen.findByRole('button', { name: 'Aug' }));

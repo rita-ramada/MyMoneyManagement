@@ -18,12 +18,12 @@ export function NotificationsBell() {
   const n = items.length;
 
   return (
-    <Popover opened={opened} onChange={setOpened} position="bottom-end" width={300} shadow="lg" radius="lg">
+    <Popover opened={opened} onChange={setOpened} position="bottom-end" width={300} shadow="lg">
       {/* The button itself is the target, so aria-expanded and aria-haspopup land on it. */}
       <Indicator color="red" label={n} size={16} disabled={n === 0} offset={4}>
         <Popover.Target>
-          <ActionIcon variant="default" size="lg" aria-label={n > 0 ? `Notifications, ${n} waiting` : 'Notifications'} onClick={() => setOpened((o) => !o)}>
-            <IconBell size={18} stroke={1.8} />
+          <ActionIcon variant="light" color="gray" size={44} aria-label={n > 0 ? `Notifications, ${n} waiting` : 'Notifications'} onClick={() => setOpened((o) => !o)}>
+            <IconBell size={20} stroke={1.8} />
           </ActionIcon>
         </Popover.Target>
       </Indicator>
@@ -45,7 +45,7 @@ export function NotificationsBell() {
               const Icon = ICONS[item.id];
               return (
                 <Group key={item.id} wrap="nowrap" gap="sm" p="xs" align="center">
-                  <ThemeIcon variant="light" color={item.tone === 'violet' ? 'violet' : 'yellow'} radius="md" size={30}>
+                  <ThemeIcon variant="light" color={item.tone === 'accent' ? 'brand' : 'yellow'} radius="md" size={30}>
                     <Icon size={16} />
                   </ThemeIcon>
                   <Box style={{ flex: 1, minWidth: 0 }}>

@@ -2,10 +2,12 @@ import { screen } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 import { formatEuros } from '../format';
 import { renderWithProviders } from '../test-utils';
-import { categoryColor } from './categoryColor';
+import { rankColor } from './rankColor';
+import { BigMoney } from './BigMoney';
 import { HeroCard } from './HeroCard';
 import { Money } from './Money';
 import { Sparkline } from './Sparkline';
+import { SplitBar } from './SplitBar';
 
 const norm = (s: string | null) => (s ?? '').replace(/\s/g, ' ');
 
@@ -23,12 +25,11 @@ describe('Money', () => {
   });
 });
 
-describe('categoryColor', () => {
-  test('is stable by id and neutral for null', () => {
-    expect(categoryColor(1)).toBe('#7c5cff');
-    expect(categoryColor(9)).toBe('#7c5cff');
-    expect(categoryColor(2)).toBe('#22d3ee');
-    expect(categoryColor(null)).toBe('#9ca3af');
+describe('rankColor', () => {
+  test('one color per place, the sixth and later sharing the last', () => {
+    expect(rankColor(0)).toBe('var(--rank-1)');
+    expect(rankColor(5)).toBe('var(--rank-6)');
+    expect(rankColor(12)).toBe('var(--rank-6)');
   });
 });
 
@@ -53,7 +54,33 @@ describe('HeroCard badge', () => {
   test('no change → no badge', () => {
     renderWithProviders(<HeroCard label="Net worth" cents={100} change={null} />);
     expect(screen.queryByText(/vs /)).toBeNull();
-    expect(screen.getByText(norm(formatEuros(100)))).toBeInTheDocument();
+    expect(norm(document.body.textContent)).toContain(norm(formatEuros(100)));
+  });
+});
+
+describe('BigMoney', () => {
+  test.each([-123456, 5, 0, 123456789])('%i reads exactly like any other amount', (cents) => {
+    const { container } = renderWithProviders(<div data-testid="big"><BigMoney cents={cents} /></div>);
+    expect(container.querySelector('[data-testid=big]')!.textContent).toBe(formatEuros(cents));
+  });
+});
+
+describe('SplitBar', () => {
+  const parts = () => [...screen.getByTestId('split-bar').children].map((el) => (el as HTMLElement).style.width);
+
+  test('shows each part of the total', () => {
+    renderWithProviders(<SplitBar bankCents={25000} investmentsCents={75000} />);
+    expect(parts()).toEqual(['25%', '75%']);
+  });
+
+  test.each([[25000, 0], [0, 25000]])('%i and %i: a part with nothing in it is not drawn', (bank, investments) => {
+    renderWithProviders(<SplitBar bankCents={bank} investmentsCents={investments} />);
+    expect(parts()).toEqual(['100%']);
+  });
+
+  test.each([[-100, 75000], [25000, -1], [0, 0]])('%i and %i can not be drawn as parts, so there is no bar', (bank, investments) => {
+    renderWithProviders(<SplitBar bankCents={bank} investmentsCents={investments} />);
+    expect(screen.queryByTestId('split-bar')).toBeNull();
   });
 });
 

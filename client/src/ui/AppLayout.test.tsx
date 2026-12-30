@@ -56,6 +56,20 @@ describe('AppLayout', () => {
     expect(NAV_BOTTOM.map((i) => i.label)).toEqual(['Import', 'Settings']);
   });
 
+  test('the menu is glass, over shapes that only decorate', () => {
+    renderWithProviders(<App />, { route: '/' });
+    expect(screen.getByRole('navigation', { name: 'Main' }).querySelector('.glass')).toBeInTheDocument();
+    expect(screen.getByTestId('backdrop')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  test('the shapes stay put when changing pages', async () => {
+    renderWithProviders(<App />, { route: '/net-worth' });
+    const before = screen.getByTestId('backdrop').outerHTML;
+    await userEvent.click(rail().getByRole('link', { name: 'Spending' }));
+    expect(rail().getByRole('link', { name: 'Spending' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('backdrop').outerHTML).toBe(before);
+  });
+
   test('the toggle switches to dark and back', async () => {
     renderWithProviders(<App />, { route: '/' });
     await userEvent.click(rail().getByRole('button', { name: 'Switch to dark' }));

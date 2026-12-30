@@ -44,7 +44,7 @@ function EditAccount({ account, onDone }: { account: Account; onDone: () => void
     <form onSubmit={(e) => { e.preventDefault(); if (name.trim() && cents !== null) save.mutate(); }}>
       <Group gap="xs" align="end">
         <AccountFields name={name} setName={setName} cents={cents} setCents={setCents} date={date} setDate={setDate} balanceRequired />
-        <Button type="submit" variant="gradient" size="xs" disabled={!name.trim() || cents === null || save.isPending}>Save account</Button>
+        <Button type="submit" size="xs" disabled={!name.trim() || cents === null || save.isPending}>Save account</Button>
         <Button variant="default" size="xs" onClick={onDone}>Cancel</Button>
       </Group>
       <ErrorText error={save.error} save="Save account" />
@@ -71,7 +71,7 @@ function AddAccount({ onDone }: { onDone: () => void }) {
       <form onSubmit={submit}>
         <Group gap="xs" align="end">
           <AccountFields name={name} setName={setName} cents={cents} setCents={setCents} date={date} setDate={setDate} />
-          <Button type="submit" variant="gradient" size="xs" disabled={!name.trim() || create.isPending}>Add account</Button>
+          <Button type="submit" size="xs" disabled={!name.trim() || create.isPending}>Add account</Button>
         </Group>
       </form>
       <ErrorText error={create.error} save="Add account" />
@@ -97,8 +97,10 @@ export function Accounts() {
           <li key={a.id}>
             {editing === a.id ? <EditAccount account={a} onDone={() => setEditing(null)} /> : (
               <div className="settings-row">
-                <Text span fw={600} size="sm">{a.name}</Text>
-                <Text span size="sm" c="dimmed" className="num">Opening {formatEuros(a.openingBalanceCents)} on {a.openingBalanceDate}</Text>
+                <div className="settings-pair">
+                  <Text span fw={600} size="sm">{a.name}</Text>
+                  <Text span size="sm" c="dimmed" className="num">Opening {formatEuros(a.openingBalanceCents)} on {a.openingBalanceDate}</Text>
+                </div>
                 <ActionIcon variant="subtle" color="gray" aria-label={`Edit ${a.name}`} onClick={() => setEditing(a.id)}><IconPencil size={16} /></ActionIcon>
               </div>
             )}

@@ -19,8 +19,8 @@ function OverTimeCard({ series }: { series: NetWorthPoint[] }) {
         <SingleMonthBars
           month={series[0].month}
           bars={[
-            { label: 'Bank accounts', cents: series[0].bankCents, color: 'var(--series-1)' },
-            { label: 'Investments', cents: series[0].investmentsCents, color: 'var(--series-2)' },
+            { label: 'Bank accounts', cents: series[0].bankCents, color: 'var(--mm-chart-accent)' },
+            { label: 'Investments', cents: series[0].investmentsCents, color: 'var(--mm-chart-main)' },
           ]}
         />
       ) : (
@@ -40,8 +40,8 @@ function OverTimeCard({ series }: { series: NetWorthPoint[] }) {
                 contentStyle={tooltipStyle} itemStyle={tooltipItem} isAnimationActive={false}
               />
               <Legend formatter={legendText} />
-              <Area isAnimationActive={false} type="monotone" dataKey="bankCents" name="Bank accounts" stackId="nw" stroke="var(--series-1)" fill="var(--series-1)" fillOpacity={0.35} strokeWidth={2} />
-              <Area isAnimationActive={false} type="monotone" dataKey="investmentsCents" name="Investments" stackId="nw" stroke="var(--series-2)" fill="var(--series-2)" fillOpacity={0.35} strokeWidth={2} />
+              <Area isAnimationActive={false} type="monotone" dataKey="bankCents" name="Bank accounts" stackId="nw" stroke="var(--mm-chart-accent)" fill="var(--mm-chart-accent)" fillOpacity={0.35} strokeWidth={2} />
+              <Area isAnimationActive={false} type="monotone" dataKey="investmentsCents" name="Investments" stackId="nw" stroke="var(--mm-chart-main)" fill="var(--mm-chart-main)" fillOpacity={0.35} strokeWidth={2} />
             </AreaChart>
           </ResponsiveContainer>
         </TrendChart>
@@ -68,7 +68,7 @@ export default function NetWorth() {
       )}
       {series.length > 0 && (
         <Stack gap="md">
-          <NetWorthHero series={series} />
+          <NetWorthHero series={series} glass />
           <OverTimeCard series={series} />
         </Stack>
       )}

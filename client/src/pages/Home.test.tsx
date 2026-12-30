@@ -92,6 +92,13 @@ describe('Home — net worth', () => {
 });
 
 describe('Home — this month', () => {
+  test('its card is see-through, the others are solid', async () => {
+    renderHome();
+    expect((await screen.findByText('This month')).closest('.mantine-Card-root')).toHaveClass('glass');
+    expect((await screen.findByTestId('split-bar')).closest('.mantine-Card-root')).not.toHaveClass('glass');
+    expect(screen.getByText('Recent').closest('.mantine-Card-root')).not.toHaveClass('glass');
+  });
+
   test('shows the month, totals and categories in order', async () => {
     renderHome();
     expect(await screen.findByText('November 2026')).toBeInTheDocument();

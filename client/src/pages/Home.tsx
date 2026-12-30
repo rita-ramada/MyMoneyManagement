@@ -4,13 +4,13 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, AppNotRunningError } from '../api';
 import { currentMonthIso } from '../format';
-import { categoryColor } from '../ui/categoryColor';
-import { CategoryDot } from '../ui/CategoryDot';
+import { CategoryIcon } from '../ui/CategoryIcon';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorText } from '../ui/ErrorText';
 import { Money } from '../ui/Money';
 import { NetWorthHero } from '../ui/NetWorthHero';
 import { PageHeader } from '../ui/PageHeader';
+import { rankColor } from '../ui/rankColor';
 
 const RECENT_ROWS = 6;
 const TOP_CATEGORIES = 4;
@@ -66,9 +66,9 @@ function ThisMonthCard() {
   const total = spent.reduce((s, c) => s + c.cents, 0);
 
   return (
-    <Card>
+    <Card className="glass">
       <Group justify="space-between" mb="xs">
-        <Text fw={700}>This month</Text>
+        <Text fz={17} fw={500}>This month</Text>
         <Group gap="xs">
           <Text size="xs" c="dimmed">{monthLabel(month)}</Text>
           <Anchor component={Link} to="/spending" size="xs">See all →</Anchor>
@@ -100,8 +100,8 @@ function ThisMonthCard() {
           </Group>
           {total > 0 && (
             <Box my="sm" style={{ display: 'flex', height: 10, borderRadius: 999, overflow: 'hidden' }} aria-hidden="true">
-              {spent.map((c) => (
-                <span key={c.categoryId ?? 'none'} style={{ width: `${(c.cents / total) * 100}%`, background: categoryColor(c.categoryId) }} />
+              {spent.map((c, i) => (
+                <span key={c.categoryId ?? 'none'} style={{ width: `${(c.cents / total) * 100}%`, background: rankColor(i) }} />
               ))}
             </Box>
           )}
@@ -109,7 +109,7 @@ function ThisMonthCard() {
             {spent.slice(0, TOP_CATEGORIES).map((c) => (
               <Group key={c.categoryId ?? 'none'} justify="space-between" py={6} className="home-row">
                 <Group gap={8}>
-                  <CategoryDot categoryId={c.categoryId} />
+                  <CategoryIcon categoryId={c.categoryId} />
                   <Text size="sm">{c.name}</Text>
                 </Group>
                 <Money cents={c.cents} size="sm" />
@@ -128,7 +128,7 @@ function RecentCard() {
   return (
     <Card className="home-span">
       <Group justify="space-between" mb="xs">
-        <Text fw={700}>Recent</Text>
+        <Text fz={17} fw={500}>Recent</Text>
         <Anchor component={Link} to="/transactions" size="xs">See all →</Anchor>
       </Group>
       <ErrorText error={q.error} retry />

@@ -3,8 +3,8 @@ import type { NetWorthPoint } from '../api';
 import { HeroCard, type HeroChange } from './HeroCard';
 import { Money } from './Money';
 import { Sparkline } from './Sparkline';
+import { SplitBar } from './SplitBar';
 
-const SOFT_WHITE = { color: 'var(--mm-on-hero-soft)' };
 const monthName = (m: string) => new Date(`${m}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'long' });
 
 function netWorthChange(series: NetWorthPoint[]): HeroChange | null {
@@ -21,26 +21,29 @@ interface Props {
   series: NetWorthPoint[];
   /** Makes the whole card a link. */
   to?: string;
-  /** The small white trend line; off where a full chart sits right below. */
+  /** The small trend line; off where a full chart sits right below. */
   trend?: boolean;
+  /** See-through, where this is the page's main card. */
+  glass?: boolean;
 }
 
 /** The net worth card, the same on Home and on the Net worth page. */
-export function NetWorthHero({ series, to, trend = false }: Props) {
+export function NetWorthHero({ series, to, trend = false, glass }: Props) {
   const last = series[series.length - 1];
   return (
-    <HeroCard label="Net worth" cents={last.totalCents} change={netWorthChange(series)} to={to}>
+    <HeroCard label="Net worth" cents={last.totalCents} change={netWorthChange(series)} to={to} glass={glass}>
       {trend && (series.length < 2
-        ? <Text size="xs" mt="sm" style={SOFT_WHITE}>The trend appears once there's a second month.</Text>
+        ? <Text size="xs" mt="sm" c="dimmed">The trend appears once there's a second month.</Text>
         : <Box mt="xs"><Sparkline values={series.map((p) => p.totalCents)} /></Box>)}
-      <Group gap="xl" mt="sm">
+      <SplitBar bankCents={last.bankCents} investmentsCents={last.investmentsCents} />
+      <Group justify="space-between" gap="xl" mt="sm">
         <Box>
-          <Text size="xs" style={SOFT_WHITE}>Bank accounts</Text>
-          <Money cents={last.bankCents} fw={700} />
+          <Text size="xs" c="dimmed">Bank accounts</Text>
+          <Money cents={last.bankCents} size="lg" />
         </Box>
-        <Box>
-          <Text size="xs" style={SOFT_WHITE}>Investments</Text>
-          <Money cents={last.investmentsCents} fw={700} />
+        <Box ta="right">
+          <Text size="xs" c="dimmed">Investments</Text>
+          <Money cents={last.investmentsCents} size="lg" />
         </Box>
       </Group>
     </HeroCard>

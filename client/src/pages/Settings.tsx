@@ -39,7 +39,7 @@ export default function Settings() {
             onChange={(v) => { if (v) setParams({ section: v }); }}
           />
         ) : (
-          <Card padding={6} component="nav" aria-label="Settings sections">
+          <Card padding={12} component="nav" aria-label="Settings sections">
             {SECTIONS.map((s) => (
               <NavLink
                 key={s.id}
@@ -49,7 +49,7 @@ export default function Settings() {
                 leftSection={<s.icon size={18} stroke={1.8} aria-hidden="true" />}
                 active={s.id === current.id}
                 aria-current={s.id === current.id ? 'page' : undefined}
-                style={{ borderRadius: 'var(--mantine-radius-md)' }}
+                style={{ borderRadius: 'var(--mantine-radius-xl)' }}
               />
             ))}
           </Card>

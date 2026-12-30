@@ -37,7 +37,7 @@ export function InlineRename({ name, saving, onSave, onCancel }: RenameProps) {
           onChange={(e) => setValue(e.currentTarget.value)}
           onKeyDown={(e) => { if (e.key === 'Escape') onCancel(); }}
         />
-        <Button type="submit" variant="gradient" size="xs" disabled={!next || saving}>Save</Button>
+        <Button type="submit" size="xs" disabled={!next || saving}>Save</Button>
         <Button variant="default" size="xs" onClick={onCancel}>Cancel</Button>
       </Group>
     </form>

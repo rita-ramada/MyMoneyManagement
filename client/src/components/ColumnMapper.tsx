@@ -130,7 +130,7 @@ export default function ColumnMapper({ cells, initial, onChange, onSave, saving 
       </div>
 
       <p>
-        <Button variant="gradient" disabled={!isProfileComplete(p) || saving} onClick={() => onSave(p)}>
+        <Button disabled={!isProfileComplete(p) || saving} onClick={() => onSave(p)}>
           Save bank format
         </Button>
       </p>

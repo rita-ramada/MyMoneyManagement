@@ -3,7 +3,7 @@ import { formatEuros } from '../format';
 
 interface Props {
   cents: number;
-  /** Negative in red, positive in green with a leading "+". */
+  /** Negative in red, positive in blue with a leading "+". */
   colorBySign?: boolean;
   fw?: number;
   size?: MantineSize | string;

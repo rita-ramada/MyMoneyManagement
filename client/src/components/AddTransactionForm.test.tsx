@@ -14,10 +14,10 @@ const m = api as unknown as Record<string, ReturnType<typeof vi.fn>>;
 
 const accounts: Account[] = [{ id: 1, name: 'Main', bankProfileId: null, openingBalanceCents: 0, openingBalanceDate: '2026-01-01' }];
 const categories: Category[] = [
-  { id: 1, name: 'Groceries', kind: 'expense' },
-  { id: 2, name: 'Eating Out', kind: 'expense' },
-  { id: 3, name: 'Shopping', kind: 'expense' },
-  { id: 4, name: 'Salary', kind: 'income' },
+  { id: 1, name: 'Groceries', kind: 'expense', icon: null },
+  { id: 2, name: 'Eating Out', kind: 'expense', icon: null },
+  { id: 3, name: 'Shopping', kind: 'expense', icon: null },
+  { id: 4, name: 'Salary', kind: 'income', icon: null },
 ];
 
 function renderForm(onSaved = vi.fn()) {

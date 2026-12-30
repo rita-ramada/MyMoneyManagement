@@ -1,8 +1,9 @@
-import { Button, DEFAULT_THEME } from '@mantine/core';
+import { Button, DEFAULT_THEME, Select, TextInput } from '@mantine/core';
+import { screen } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 import { renderWithProviders } from '../test-utils';
 import indexHtml from '../../index.html?raw';
-import { CATEGORY_PALETTE, cssVariablesResolver, theme } from './theme';
+import { cssVariablesResolver, theme } from './theme';
 
 test('defaults to the light color scheme even when the OS prefers dark', () => {
   const original = window.matchMedia;
@@ -18,10 +19,19 @@ test('defaults to the light color scheme even when the OS prefers dark', () => {
   }
 });
 
-test('primary color shade 6 is #6d4cff and radius lg is 14px', () => {
-  expect(theme.primaryColor).toBe('violet');
-  expect(theme.colors!.violet![6]).toBe('#6d4cff');
-  expect(theme.radius!.lg).toBe('14px');
+test('primary color shade 6 is #34568b', () => {
+  expect(theme.primaryColor).toBe('brand');
+  expect(theme.colors!.brand![6]).toBe('#34568b');
+});
+
+test('cards are very round, controls are pills', () => {
+  expect(theme.radius).toMatchObject({ md: '14px', lg: '34px', xl: '99px' });
+  for (const name of ['Button', 'ActionIcon', 'Badge'] as const) {
+    expect(theme.components![name]!.defaultProps).toMatchObject({ radius: 'xl' });
+  }
+  const { container } = renderWithProviders(<><TextInput label="Name" /><Select label="Kind" data={['a']} /></>);
+  const wrappers = [...container.querySelectorAll<HTMLElement>('.mantine-Input-wrapper')];
+  expect(wrappers.map((w) => w.style.getPropertyValue('--input-radius'))).toEqual(Array(2).fill('var(--mantine-radius-xl)'));
 });
 
 test('Mantine surfaces use the theme card and border colors (not Mantine dark grey)', () => {
@@ -32,9 +42,12 @@ test('Mantine surfaces use the theme card and border colors (not Mantine dark gr
   }
 });
 
-test('chart series colors come from the category palette', () => {
-  const { variables } = cssVariablesResolver(DEFAULT_THEME);
-  CATEGORY_PALETTE.forEach((color, i) => expect(variables[`--series-${i + 1}`]).toBe(color));
+test('buttons take their text color with their background, so dark mode has dark on pale blue', () => {
+  renderWithProviders(<><Button>Save</Button><Button color="red">Delete</Button></>);
+  const vars = (name: string) => screen.getByRole('button', { name }).style;
+  expect(vars('Save').getPropertyValue('--button-bg')).toBe('var(--mm-btn)');
+  expect(vars('Save').getPropertyValue('--button-color')).toBe('var(--mm-on-btn)');
+  expect(vars('Delete').getPropertyValue('--button-bg')).toBe('var(--mantine-color-red-filled)');
 });
 
 test('hover on default controls uses our colors, not Mantine grey', () => {
@@ -59,8 +72,10 @@ describe('index.html before the app loads', () => {
 });
 
 describe('text contrast (WCAG AA, 4.5:1)', () => {
+  const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const toHex = (channels: number[]) => `#${channels.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`;
   const luminance = (hex: string) => {
-    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    const [r, g, b] = rgb(hex).map((c) => c / 255)
       .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
@@ -74,7 +89,29 @@ describe('text contrast (WCAG AA, 4.5:1)', () => {
       .flatMap((text) => ['--mm-card', '--mm-body'].map((on) => [text, on])),
     ['--mm-accent-text', '--mm-accent-soft'],
     ['--mm-warn-text', '--mm-warn-bg'],
+    ['--mm-on-btn', '--mm-btn'],
   ];
+  // Not --mm-chart-accent: the approved apricot is 2.6:1 on white. What it shows is always written out too.
+  test.each(['light', 'dark'] as const)('%s: chart colors stand out from the card (3:1)', (s) => {
+    for (const mark of ['--mm-chart-main', '--mm-chart-soft']) {
+      expect(contrast(schemes[s][mark], schemes[s]['--mm-card'])).toBeGreaterThanOrEqual(3);
+    }
+  });
+  test('white on selected dates and page numbers in dark mode', () => {
+    expect(contrast(schemes.dark['--mantine-color-brand-filled'], '#ffffff')).toBeGreaterThanOrEqual(4.5);
+  });
+  /** The see-through color as it looks on top of another. */
+  const over = (rgba: string, behind: string) => {
+    const [r, g, b, alpha] = rgba.match(/[\d.]+/g)!.map(Number);
+    return toHex(rgb(behind).map((c, i) => [r, g, b][i] * alpha + c * (1 - alpha)));
+  };
+  test.each((['light', 'dark'] as const).flatMap((s) => ['--mm-body', '--mm-shape-1', '--mm-shape-2', '--mm-shape-3'].map((behind) => [s, behind] as const)))(
+    '%s: text on glass over %s', (s, behind) => {
+      const glass = over(schemes[s]['--mm-glass'], schemes[s][behind]);
+      for (const text of ['--mm-text', '--mm-glass-muted', '--mm-accent-text', '--mm-neg']) {
+        expect(contrast(schemes[s][text], glass)).toBeGreaterThanOrEqual(4.5);
+      }
+    });
   test('white on the red buttons, and while hovered', () => {
     for (const red of ['--mantine-color-red-filled', '--mantine-color-red-filled-hover']) {
       expect(contrast(schemes.light[red], '#ffffff')).toBeGreaterThanOrEqual(4.5);

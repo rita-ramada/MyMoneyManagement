@@ -1,11 +1,11 @@
 import type { Database } from 'better-sqlite3';
 import { ruleMatcher } from '../categorize/rules';
 import type {
-  Account, BankProfile, Category, Holding, HoldingContribution, HoldingValuation, Rule, Transaction, TransactionPage,
+  Account, BankProfile, Category, CategoryInput, Holding, HoldingContribution, HoldingValuation, Rule, Transaction, TransactionPage,
 } from '@mmm/shared/src/types';
 
 export function listCategories(db: Database): Category[] {
-  return db.prepare('SELECT id, name, kind FROM categories ORDER BY id').all() as Category[];
+  return db.prepare('SELECT id, name, kind, icon FROM categories ORDER BY id').all() as Category[];
 }
 
 export function getSetting<T>(db: Database, key: string, fallback: T): T {
@@ -147,13 +147,15 @@ export function deleteBankProfile(db: Database, id: number): boolean {
 }
 
 // ---- categories ----
-export function createCategory(db: Database, c: Omit<Category, 'id'>): Category {
-  const info = db.prepare('INSERT INTO categories (name, kind) VALUES (?, ?)').run(c.name, c.kind);
-  return { id: Number(info.lastInsertRowid), ...c };
+export function createCategory(db: Database, c: CategoryInput): Category {
+  const icon = c.icon ?? null;
+  const info = db.prepare('INSERT INTO categories (name, kind, icon) VALUES (?, ?, ?)').run(c.name, c.kind, icon);
+  return { id: Number(info.lastInsertRowid), name: c.name, kind: c.kind, icon };
 }
-export function updateCategory(db: Database, id: number, c: Omit<Category, 'id'>): Category | undefined {
-  const info = db.prepare('UPDATE categories SET name = ?, kind = ? WHERE id = ?').run(c.name, c.kind, id);
-  return info.changes ? { id, ...c } : undefined;
+export function updateCategory(db: Database, id: number, c: CategoryInput): Category | undefined {
+  db.prepare('UPDATE categories SET name = ?, kind = ? WHERE id = ?').run(c.name, c.kind, id);
+  if (c.icon !== undefined) db.prepare('UPDATE categories SET icon = ? WHERE id = ?').run(c.icon, id);
+  return db.prepare('SELECT id, name, kind, icon FROM categories WHERE id = ?').get(id) as Category | undefined;
 }
 
 // ---- rules ----

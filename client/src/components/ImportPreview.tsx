@@ -148,7 +148,7 @@ export default function ImportPreview({ preview, categories, onCommit, saving, p
       )}
 
       <p>
-        <Button variant="gradient" disabled={count === 0 || saving} onClick={commit}>
+        <Button disabled={count === 0 || saving} onClick={commit}>
           {`Save ${count} transaction${count === 1 ? '' : 's'}`}
         </Button>
       </p>

@@ -39,6 +39,13 @@ describe('Net worth', () => {
     expect(screen.queryByTestId('single-month')).not.toBeInTheDocument();
   });
 
+  test('the headline card is see-through, the chart is solid', async () => {
+    m.netWorth.mockResolvedValue([point('2026-10', 100000, 0), point('2026-11', 100000, 10000)]);
+    renderWithProviders(<NetWorth />);
+    expect((await screen.findByTestId('split-bar')).closest('.mantine-Card-root')).toHaveClass('glass');
+    expect(screen.getAllByText('Over time')[0].closest('.mantine-Card-root')).not.toHaveClass('glass');
+  });
+
   test('without accounts it points to Settings', async () => {
     m.netWorth.mockResolvedValue([]);
     renderWithProviders(<NetWorth />);

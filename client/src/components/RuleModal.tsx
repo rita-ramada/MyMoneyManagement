@@ -76,7 +76,7 @@ function RuleForm({ draft, categories, onSaved }: Omit<Props, 'onClose'> & { onS
         <ErrorText error={save.error} save="Save rule" />
         <Group justify="flex-end">
           <Button variant="default" onClick={cancel}>Cancel</Button>
-          <Button type="submit" variant="gradient" disabled={!valid || save.isPending}>Save rule</Button>
+          <Button type="submit" disabled={!valid || save.isPending}>Save rule</Button>
         </Group>
       </Stack>
     </form>
@@ -101,7 +101,7 @@ function ApplyRule({ saved, onClose }: { saved: SavedRule; onClose: () => void }
       <ErrorText error={apply.error} failed="Not applied" />
       <Group justify="flex-end">
         <Button variant="default" onClick={onClose}>Not now</Button>
-        <Button variant="gradient" loading={apply.isPending} onClick={() => apply.mutate(saved.id)}>Apply</Button>
+        <Button loading={apply.isPending} onClick={() => apply.mutate(saved.id)}>Apply</Button>
       </Group>
     </>
   );

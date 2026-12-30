@@ -26,14 +26,14 @@ function MissingFile() {
   if (state === 'running') {
     return (
       <PageMessage role="alert" icon={IconRefresh} title="This page needs a reload" text="The app was updated or restarted since you opened it.">
-        <Button variant="gradient" onClick={reload}>Reload</Button>
+        <Button onClick={reload}>Reload</Button>
       </PageMessage>
     );
   }
   return (
     <PageMessage role="alert" icon={IconPlugConnectedX} title="The app isn't running" text={`${tried ? 'Still no answer. ' : ''}Open start.bat again and keep its window open, then try again.`}>
       {/* Reloading while it is still stopped would swap this message for the browser's own error page. */}
-      <Button variant="gradient" onClick={() => void ask().then((s) => { if (s === 'running') reload(); else setTried(true); })}>Try again</Button>
+      <Button onClick={() => void ask().then((s) => { if (s === 'running') reload(); else setTried(true); })}>Try again</Button>
     </PageMessage>
   );
 }
@@ -48,7 +48,7 @@ function Crashed() {
       text="Something went wrong on this page. Your saved data is not affected, and the rest of the app still works."
     >
       {!home && <Button component={Link} to="/" variant="default">Go to Home</Button>}
-      <Button variant="gradient" leftSection={<IconRefresh size={16} />} onClick={reload}>Reload this page</Button>
+      <Button leftSection={<IconRefresh size={16} />} onClick={reload}>Reload this page</Button>
     </PageMessage>
   );
 }

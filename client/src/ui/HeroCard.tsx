@@ -1,7 +1,8 @@
-import { Box, Text, UnstyledButton } from '@mantine/core';
+import { Card, Text } from '@mantine/core';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { formatEuros } from '../format';
+import { BigMoney } from './BigMoney';
 
 export interface HeroChange { cents: number; pct: number | null; vsLabel: string }
 
@@ -11,6 +12,8 @@ interface Props {
   change?: HeroChange | null;
   /** Makes the whole card a link. */
   to?: string;
+  /** See-through: at most one main card per page. */
+  glass?: boolean;
   children?: ReactNode;
 }
 
@@ -23,36 +26,19 @@ function badgeText({ cents, pct, vsLabel }: HeroChange): string {
   return `${arrow} ${pctPart}${amount} vs ${vsLabel}`;
 }
 
-const cardStyle = {
-  display: 'block',
-  textDecoration: 'none',
-  width: '100%',
-  textAlign: 'left' as const,
-  background: 'var(--mm-hero)',
-  color: 'var(--mm-on-hero)',
-  borderRadius: 'var(--mantine-radius-lg)',
-  padding: 'var(--mantine-spacing-md)',
-  boxShadow: '0 8px 24px rgba(91,92,240,.22)',
-};
-
-/** The one loud card: gradient background, big white figure. */
-export function HeroCard({ label, cents, change, to, children }: Props) {
+/** The card with the page's headline figure. */
+export function HeroCard({ label, cents, change, to, glass, children }: Props) {
   const body = (
     <>
-      <Text size="sm" style={{ color: 'var(--mm-on-hero-soft)' }}>{label}</Text>
-      <Text className="num" fw={700} style={{ fontSize: 30, letterSpacing: '-0.02em', color: 'var(--mm-on-hero)' }}>
-        {formatEuros(cents)}
-      </Text>
+      <Text size="sm" c="dimmed">{label}</Text>
+      <BigMoney cents={cents} />
       {change && (
-        <Text span size="xs" fw={600} px={8} py={2}
-          style={{ background: 'var(--mm-hero-badge)', borderRadius: 999, color: 'var(--mm-on-hero)', display: 'inline-block' }}>
-          {badgeText(change)}
-        </Text>
+        <Text size="sm" fw={500} mt={6} c={change.cents < 0 ? 'var(--mm-neg)' : 'var(--mm-pos)'}>{badgeText(change)}</Text>
       )}
       {children}
     </>
   );
   return to
-    ? <UnstyledButton component={Link} to={to} style={cardStyle}>{body}</UnstyledButton>
-    : <Box style={cardStyle}>{body}</Box>;
+    ? <Card component={Link} to={to} className="card-link">{body}</Card>
+    : <Card className={glass ? 'glass' : undefined}>{body}</Card>;
 }

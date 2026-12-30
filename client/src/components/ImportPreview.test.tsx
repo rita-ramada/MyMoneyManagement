@@ -6,9 +6,9 @@ import { renderWithProviders } from '../test-utils';
 import ImportPreview from './ImportPreview';
 
 const cats: Category[] = [
-  { id: 1, name: 'Groceries', kind: 'expense' },
-  { id: 2, name: 'Eating Out', kind: 'expense' },
-  { id: 3, name: 'Salary', kind: 'income' },
+  { id: 1, name: 'Groceries', kind: 'expense', icon: null },
+  { id: 2, name: 'Eating Out', kind: 'expense', icon: null },
+  { id: 3, name: 'Salary', kind: 'income', icon: null },
 ];
 
 const manual: Transaction = {

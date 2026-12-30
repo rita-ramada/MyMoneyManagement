@@ -23,7 +23,7 @@ const stopped = () => new AppNotRunningError();
 beforeEach(() => {
   for (const f of Object.values(m)) { f.mockReset(); f.mockResolvedValue({}); }
   m.listAccounts.mockResolvedValue([{ id: 1, name: 'Main', bankProfileId: 1, openingBalanceCents: 0, openingBalanceDate: '2026-01-01' }]);
-  m.listCategories.mockResolvedValue([{ id: 1, name: 'Groceries', kind: 'expense' }, { id: 2, name: 'Eating Out', kind: 'expense' }]);
+  m.listCategories.mockResolvedValue([{ id: 1, name: 'Groceries', kind: 'expense', icon: null }, { id: 2, name: 'Eating Out', kind: 'expense', icon: null }]);
   m.listBankProfiles.mockResolvedValue([{ id: 1, name: 'Demo Bank' }]);
   m.listRules.mockResolvedValue([{ id: 5, matchType: 'contains', merchantKey: 'BAKERY', categoryId: 2, createdAt: '' }]);
   m.listTransactions.mockResolvedValue({ rows: [tx], total: 1 });

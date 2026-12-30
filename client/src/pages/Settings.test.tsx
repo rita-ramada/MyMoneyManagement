@@ -23,7 +23,7 @@ beforeEach(() => {
   m.listAccounts.mockResolvedValue([]);
   m.listAccounts.mockResolvedValue([]);
   m.listBankProfiles.mockResolvedValue([]);
-  m.listCategories.mockResolvedValue([{ id: 1, name: 'Groceries', kind: 'expense' }]);
+  m.listCategories.mockResolvedValue([{ id: 1, name: 'Groceries', kind: 'expense', icon: null }]);
   m.listRules.mockResolvedValue([]);
   m.getSettings.mockResolvedValue({ transferPatterns: ['TRF'], aiEnabled: true, aiConfigured: false });
 });
@@ -108,8 +108,49 @@ describe('Settings', () => {
     await waitFor(() => expect(m.updateCategory).toHaveBeenCalledWith(1, { name: 'Groceries', kind: 'transfer' }));
   });
 
+  test('a category icon is changed from its menu', async () => {
+    m.listCategories.mockResolvedValue([{ id: 2, name: 'Pets', kind: 'expense', icon: 'gift' }]);
+    m.updateCategory.mockResolvedValue({});
+    renderPage('categories');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Actions for Pets' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Change icon' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Icon for Pets' });
+    expect(within(dialog).getByRole('button', { name: 'Gift', pressed: true })).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Paw' }));
+    await waitFor(() => expect(m.updateCategory).toHaveBeenCalledWith(2, { name: 'Pets', kind: 'expense', icon: 'paw' }));
+    expect(await screen.findByText('Category saved')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Icon for Pets' })).not.toBeInTheDocument());
+  });
+
+  test('a refused icon keeps the choices open and shows why', async () => {
+    m.updateCategory.mockRejectedValue(new Error('Not found'));
+    renderPage('categories');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Actions for Groceries' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Change icon' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Icon for Groceries' });
+    await user.click(within(dialog).getByRole('button', { name: 'Paw' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Not found');
+  });
+
+  test.each([['with the icon picked', 'Paw', { icon: 'paw' }], ['without an icon', null, {}]])('a category is added %s', async (_how, label, icon) => {
+    m.createCategory.mockResolvedValue({});
+    renderPage('categories');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: '+ New category' }));
+    await user.type(screen.getByRole('textbox', { name: 'New category' }), 'Pets');
+    if (label) {
+      await user.click(screen.getByRole('button', { name: 'Choose icon' }));
+      await user.click(await screen.findByRole('button', { name: label }));
+    }
+    await user.click(screen.getByRole('button', { name: 'Add category' }));
+    await waitFor(() => expect(m.createCategory).toHaveBeenCalled());
+    expect(m.createCategory.mock.calls[0][0]).toStrictEqual({ name: 'Pets', kind: 'expense', ...icon });
+  });
+
   test('changing one kind keeps a rename in progress on another category', async () => {
-    m.listCategories.mockResolvedValue([{ id: 1, name: 'Groceries', kind: 'expense' }, { id: 2, name: 'Travel', kind: 'expense' }]);
+    m.listCategories.mockResolvedValue([{ id: 1, name: 'Groceries', kind: 'expense', icon: null }, { id: 2, name: 'Travel', kind: 'expense', icon: null }]);
     m.updateCategory.mockResolvedValue({});
     renderPage('categories');
     const user = userEvent.setup();
@@ -136,7 +177,7 @@ describe('Settings', () => {
   });
 
   test('rules are searched by merchant (ignoring accents) or category, and deleted one by one', async () => {
-    m.listCategories.mockResolvedValue([{ id: 1, name: 'Groceries', kind: 'expense' }, { id: 2, name: 'Eating Out', kind: 'expense' }]);
+    m.listCategories.mockResolvedValue([{ id: 1, name: 'Groceries', kind: 'expense', icon: null }, { id: 2, name: 'Eating Out', kind: 'expense', icon: null }]);
     m.listRules.mockResolvedValue([
       { id: 10, matchType: 'exact', merchantKey: 'CONTINENTE LISBOA', categoryId: 1, createdAt: '' },
       { id: 11, matchType: 'exact', merchantKey: 'CAFE CENTRAL', categoryId: 2, createdAt: '' },

@@ -1,0 +1,55 @@
+import type { CategoryIconKey } from '@mmm/shared/src/categoryIcons';
+import {
+  IconArrowsExchange, IconBabyCarriage, IconBarbell, IconBike, IconBook, IconBriefcase, IconBuildingBank, IconBulb, IconBus,
+  IconCar, IconChartLine, IconCoffee, IconCoins, IconDeviceGamepad2, IconDeviceMobile, IconDots, IconDroplet, IconFlame,
+  IconGasStation, IconGift, IconHeartbeat, IconHome, IconMovie, IconMusic, IconPaw, IconPizza, IconPlane, IconReceiptTax,
+  IconRepeat, IconSchool, IconShieldCheck, IconShirt, IconShoppingBag, IconShoppingCart, IconSofa, IconTag, IconTool,
+  IconToolsKitchen2, IconTrain, IconWifi, type Icon,
+} from '@tabler/icons-react';
+
+export const CATEGORY_ICONS: Record<CategoryIconKey, { icon: Icon; label: string }> = {
+  cart: { icon: IconShoppingCart, label: 'Shopping cart' },
+  home: { icon: IconHome, label: 'House' },
+  bulb: { icon: IconBulb, label: 'Light bulb' },
+  bus: { icon: IconBus, label: 'Bus' },
+  repeat: { icon: IconRepeat, label: 'Repeat' },
+  fork: { icon: IconToolsKitchen2, label: 'Knife and fork' },
+  bag: { icon: IconShoppingBag, label: 'Shopping bag' },
+  health: { icon: IconHeartbeat, label: 'Heart' },
+  movie: { icon: IconMovie, label: 'Film' },
+  plane: { icon: IconPlane, label: 'Plane' },
+  receipt: { icon: IconReceiptTax, label: 'Receipt' },
+  dots: { icon: IconDots, label: 'Three dots' },
+  briefcase: { icon: IconBriefcase, label: 'Briefcase' },
+  coins: { icon: IconCoins, label: 'Coins' },
+  exchange: { icon: IconArrowsExchange, label: 'Two arrows' },
+  chart: { icon: IconChartLine, label: 'Chart' },
+  tag: { icon: IconTag, label: 'Tag' },
+  car: { icon: IconCar, label: 'Car' },
+  fuel: { icon: IconGasStation, label: 'Fuel pump' },
+  train: { icon: IconTrain, label: 'Train' },
+  bike: { icon: IconBike, label: 'Bicycle' },
+  coffee: { icon: IconCoffee, label: 'Coffee' },
+  pizza: { icon: IconPizza, label: 'Pizza' },
+  shirt: { icon: IconShirt, label: 'Shirt' },
+  gift: { icon: IconGift, label: 'Gift' },
+  paw: { icon: IconPaw, label: 'Paw' },
+  baby: { icon: IconBabyCarriage, label: 'Baby carriage' },
+  school: { icon: IconSchool, label: 'School' },
+  book: { icon: IconBook, label: 'Book' },
+  gym: { icon: IconBarbell, label: 'Weights' },
+  music: { icon: IconMusic, label: 'Music' },
+  game: { icon: IconDeviceGamepad2, label: 'Game controller' },
+  phone: { icon: IconDeviceMobile, label: 'Phone' },
+  wifi: { icon: IconWifi, label: 'Wi-Fi' },
+  water: { icon: IconDroplet, label: 'Water drop' },
+  flame: { icon: IconFlame, label: 'Flame' },
+  tool: { icon: IconTool, label: 'Wrench' },
+  sofa: { icon: IconSofa, label: 'Sofa' },
+  shield: { icon: IconShieldCheck, label: 'Shield' },
+  bank: { icon: IconBuildingBank, label: 'Bank' },
+};
+
+/** Categories without an icon, or with one a newer version saved, get the tag. */
+export const iconKey = (saved: string | null | undefined): CategoryIconKey =>
+  saved && Object.hasOwn(CATEGORY_ICONS, saved) ? (saved as CategoryIconKey) : 'tag';

@@ -21,12 +21,12 @@ export function PageHeader({ title, actions }: Props) {
   useEffect(() => { if (followedLink) heading.current?.focus({ preventScroll: true }); }, [followedLink]);
   return (
     // Wraps on narrow screens so the header never makes the page wider than the phone.
-    <Group justify="space-between" mb="lg" gap="sm">
-      <Title order={1} fz="1.6rem" ref={heading} tabIndex={-1} style={{ outline: 'none' }}>{title}</Title>
+    <Group justify="space-between" mb="md" gap="sm" className="page-header">
+      <Title order={1} fz={24} fw={400} lh={1.2} ref={heading} tabIndex={-1} style={{ outline: 'none' }}>{title}</Title>
       <Group gap="sm" ml="auto">
         {actions}
         <NotificationsBell />
-        <Button variant="gradient" disabled={onImportPage} onClick={() => navigate('/import')}>
+        <Button h={44} disabled={onImportPage} onClick={() => navigate('/import')}>
           + Import CSV
         </Button>
       </Group>

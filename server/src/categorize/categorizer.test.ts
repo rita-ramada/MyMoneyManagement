@@ -5,8 +5,8 @@ import { categorizeRows } from './categorizer';
 import { merchantKey, scrubForAi } from './text';
 
 const categories: Category[] = [
-  { id: 1, name: 'Streaming', kind: 'expense' },
-  { id: 2, name: 'Groceries', kind: 'expense' },
+  { id: 1, name: 'Streaming', kind: 'expense', icon: null },
+  { id: 2, name: 'Groceries', kind: 'expense', icon: null },
 ];
 
 function fakeAi(answer: (item: AiItem) => string | null = () => 'Streaming') {

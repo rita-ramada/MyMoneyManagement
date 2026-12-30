@@ -5,7 +5,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../../api';
 import { MATCH_LABEL, RuleModal, type RuleDraft } from '../../components/RuleModal';
-import { CategoryDot } from '../../ui/CategoryDot';
+import { CategoryIcon } from '../../ui/CategoryIcon';
 import { useConfirm } from '../../ui/dialogs';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorText } from '../../ui/ErrorText';
@@ -66,7 +66,7 @@ export function Rules() {
                   {r.matchType !== 'exact' && <Text span size="sm" c="dimmed">{MATCH_LABEL[r.matchType]} </Text>}
                   <Text span size="sm" fw={600}>{r.merchantKey}</Text>
                 </div>
-                <Group gap={8} wrap="nowrap"><CategoryDot categoryId={r.categoryId} /><Text span size="sm">{r.category}</Text></Group>
+                <Group gap={8} wrap="nowrap"><CategoryIcon categoryId={r.categoryId} /><Text span size="sm">{r.category}</Text></Group>
                 <ActionIcon variant="subtle" color="gray" disabled={!categories.data} aria-label={`Edit rule for ${r.merchantKey}`} onClick={() => setDraft({ rule: r })}><IconPencil size={16} /></ActionIcon>
                 <ActionIcon
                   variant="subtle"

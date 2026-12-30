@@ -1,6 +1,7 @@
 import type { Database } from 'better-sqlite3';
 import { Router, type Response } from 'express';
 import { z } from 'zod';
+import { CATEGORY_ICON_KEYS } from '@mmm/shared/src/categoryIcons';
 import type { Rule, SavedRule } from '@mmm/shared/src/types';
 import { merchantKey } from '../categorize/text';
 import * as repo from '../db/repo';
@@ -49,6 +50,7 @@ export const profileSchema = z
 const categorySchema = z.object({
   name: nonEmpty,
   kind: z.enum(['expense', 'income', 'transfer']),
+  icon: z.enum(CATEGORY_ICON_KEYS).nullable().optional(),
 });
 
 const ruleSchema = z.object({

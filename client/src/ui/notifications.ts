@@ -9,7 +9,7 @@ export interface AppNotification {
   detail: string;
   actionLabel: string;
   to: string;
-  tone: 'violet' | 'amber';
+  tone: 'accent' | 'amber';
 }
 
 const STALE_AFTER_DAYS = 30;
@@ -31,7 +31,7 @@ export function buildNotifications(input: {
   if (n > 0) {
     out.push({
       id: 'uncategorized', title: `${n} uncategorized transaction${n === 1 ? '' : 's'}`,
-      detail: 'Pick a category so reports are right', actionLabel: 'Review', to: '/transactions?categoryId=none', tone: 'violet',
+      detail: 'Pick a category so reports are right', actionLabel: 'Review', to: '/transactions?categoryId=none', tone: 'accent',
     });
   }
   if (!lastImport) {

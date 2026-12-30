@@ -1,6 +1,7 @@
 import { Skeleton } from '@mantine/core';
 import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
+import NotFound from './pages/NotFound';
 import { ImportDraftProvider } from './pages/import/ImportDraft';
 import { AppLayout } from './ui/AppLayout';
 import { PageErrorBoundary } from './ui/PageErrorBoundary';
@@ -28,6 +29,7 @@ export default function App() {
               <Route path="/investments" element={<Investments />} />
               <Route path="/net-worth" element={<NetWorth />} />
               <Route path="/settings" element={<Settings />} />
+              <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>
         </PageErrorBoundary>

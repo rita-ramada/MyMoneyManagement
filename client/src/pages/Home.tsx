@@ -2,7 +2,7 @@ import { Anchor, Box, Button, Card, Group, Skeleton, Stack, Text } from '@mantin
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../api';
+import { api, AppNotRunningError } from '../api';
 import { currentMonthIso } from '../format';
 import { categoryColor } from '../ui/categoryColor';
 import { CategoryDot } from '../ui/CategoryDot';
@@ -19,15 +19,23 @@ const monthDate = (m: string) => new Date(`${m}-01T00:00:00`);
 const monthLabel = (m: string) => monthDate(m).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 const dayLabel = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
+const useNetWorth = () => useQuery({ queryKey: ['netWorth'], queryFn: () => api.netWorth() });
+const useMonth = (month: string) => useQuery({ queryKey: ['spending', month, undefined], queryFn: () => api.spendingReport(month, undefined) });
+
 function NetWorthCard() {
-  const q = useQuery({ queryKey: ['netWorth'], queryFn: () => api.netWorth() });
+  const q = useNetWorth();
   if (q.isLoading) return <Skeleton height={220} radius="lg" />;
-  if (q.error) return <ErrorText error={q.error} />;
+  if (q.error && !q.data) return <ErrorText error={q.error} retry />;
   const series = q.data ?? [];
   if (series.length === 0) {
     return <Card><EmptyState message="Add an account with an opening balance in Settings to start." /></Card>;
   }
-  return <NetWorthHero series={series} trend to="/net-worth" />;
+  return (
+    <div>
+      <ErrorText error={q.error} retry />
+      <NetWorthHero series={series} trend to="/net-worth" />
+    </div>
+  );
 }
 
 function Figure({ label, cents }: { label: string; cents: number }) {
@@ -48,7 +56,7 @@ function useRecent() {
 function ThisMonthCard() {
   const current = currentMonthIso();
   const [month, setMonth] = useState(current);
-  const report = useQuery({ queryKey: ['spending', month, undefined], queryFn: () => api.spendingReport(month, undefined) });
+  const report = useMonth(month);
   const latest = useRecent();
   const r = report.data;
   // Only categories with spending this month; the server also lists last month's (cents 0) and net refunds (< 0).
@@ -71,7 +79,7 @@ function ThisMonthCard() {
           {`← Back to ${monthLabel(current)}`}
         </Anchor>
       )}
-      <ErrorText error={report.error} />
+      <ErrorText error={report.error} retry />
       {report.isLoading && <Skeleton height={140} />}
       {r && isEmpty && (
         <EmptyState
@@ -123,7 +131,7 @@ function RecentCard() {
         <Text fw={700}>Recent</Text>
         <Anchor component={Link} to="/transactions" size="xs">See all →</Anchor>
       </Group>
-      <ErrorText error={q.error} />
+      <ErrorText error={q.error} retry />
       {q.isLoading && <Skeleton height={160} />}
       {q.data && rows.length === 0 && <EmptyState message="No transactions yet." />}
       <Stack gap={0}>
@@ -142,14 +150,19 @@ function RecentCard() {
 }
 
 export default function Home() {
+  // The same requests the cards make. When the app is stopped, say it once instead of in every card.
+  const all = [useNetWorth(), useMonth(currentMonthIso()), useRecent()];
+  const stopped = all.every((q) => q.error instanceof AppNotRunningError && !q.data) ? all[0].error : null;
   return (
     <Box>
       <PageHeader title="Overview" />
-      <div className="home-grid">
-        <NetWorthCard />
-        <ThisMonthCard />
-        <RecentCard />
-      </div>
+      {stopped ? <ErrorText error={stopped} retry /> : (
+        <div className="home-grid">
+          <NetWorthCard />
+          <ThisMonthCard />
+          <RecentCard />
+        </div>
+      )}
     </Box>
   );
 }

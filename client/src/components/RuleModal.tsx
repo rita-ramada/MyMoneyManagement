@@ -1,4 +1,4 @@
-import type { Category, Rule, RuleMatchType, SavedRule } from '@mmm/shared/src/types';
+import type { Category, Rule, RuleInput, RuleMatchType, SavedRule } from '@mmm/shared/src/types';
 import { Button, Group, Select, Stack, Text, TextInput } from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -6,6 +6,7 @@ import { api } from '../api';
 import { categoryOptions } from '../ui/categoryOptions';
 import { FormDialog, useCloseGuard, useDirty } from '../ui/dialogs';
 import { ErrorText } from '../ui/ErrorText';
+import { showDone } from '../ui/toast';
 import { useInvalidate } from '../useInvalidate';
 
 export const MATCH_LABEL: Record<RuleMatchType, string> = { contains: 'contains', starts_with: 'starts with', exact: 'is exactly' };
@@ -22,12 +23,12 @@ export function RuleModal({ draft, categories, onClose }: Props) {
     <FormDialog opened onClose={onClose} title={saved ? 'Rule saved' : 'rule' in draft ? 'Edit rule' : 'Add rule'}>
       {saved
         ? <ApplyRule saved={saved} onClose={onClose} />
-        : <RuleForm draft={draft} categories={categories} onSaved={(rule) => { if (rule.applicable > 0) setSaved(rule); else onClose(); }} />}
+        : <RuleForm draft={draft} categories={categories} onSaved={(rule, text) => { if (rule.applicable > 0) setSaved(rule); else { onClose(); showDone('Rule saved', text); } }} />}
     </FormDialog>
   );
 }
 
-function RuleForm({ draft, categories, onSaved }: Omit<Props, 'onClose'> & { onSaved: (rule: SavedRule) => void }) {
+function RuleForm({ draft, categories, onSaved }: Omit<Props, 'onClose'> & { onSaved: (rule: SavedRule, text: string) => void }) {
   const invalidate = useInvalidate();
   const editing = 'rule' in draft ? draft.rule : null;
   const [matchType, setMatchType] = useState<RuleMatchType>(editing?.matchType ?? 'contains');
@@ -36,18 +37,15 @@ function RuleForm({ draft, categories, onSaved }: Omit<Props, 'onClose'> & { onS
   const cancel = useCloseGuard(useDirty({ matchType, text, categoryId }).dirty);
 
   const save = useMutation({
-    mutationFn: () => {
-      const body = { matchType, text: text.trim(), categoryId: categoryId! };
-      return editing ? api.updateRule(editing.id, body) : api.createRule(body);
-    },
-    onSuccess: (rule) => { invalidate('rules'); onSaved(rule); },
+    mutationFn: (body: RuleInput) => (editing ? api.updateRule(editing.id, body) : api.createRule(body)),
+    onSuccess: (rule, body) => { invalidate('rules'); onSaved(rule, body.text); },
   });
   // Exact rules are only learned from corrections, so the choice shows just for those.
   const types: RuleMatchType[] = editing?.matchType === 'exact' ? ['exact', 'contains', 'starts_with'] : ['contains', 'starts_with'];
   const valid = text.trim() !== '' && categoryId !== null;
 
   return (
-    <form onSubmit={(e) => { e.preventDefault(); if (valid) save.mutate(); }}>
+    <form onSubmit={(e) => { e.preventDefault(); if (valid) save.mutate({ matchType, text: text.trim(), categoryId: categoryId! }); }}>
       <Stack gap="sm">
         <Select
           label="Description"
@@ -75,7 +73,7 @@ function RuleForm({ draft, categories, onSaved }: Omit<Props, 'onClose'> & { onS
           value={categoryId === null ? null : String(categoryId)}
           onChange={(v) => setCategoryId(v ? Number(v) : null)}
         />
-        <ErrorText error={save.error} />
+        <ErrorText error={save.error} save="Save rule" />
         <Group justify="flex-end">
           <Button variant="default" onClick={cancel}>Cancel</Button>
           <Button type="submit" variant="gradient" disabled={!valid || save.isPending}>Save rule</Button>
@@ -89,14 +87,18 @@ function ApplyRule({ saved, onClose }: { saved: SavedRule; onClose: () => void }
   const invalidate = useInvalidate();
   const apply = useMutation({
     mutationFn: (id: number) => api.applyRule(id),
-    onSuccess: () => { invalidate('transactions', 'spending'); onClose(); },
+    onSuccess: ({ updated }) => {
+      invalidate('transactions', 'spending');
+      onClose();
+      showDone('Rule applied', `${updated} transaction${updated === 1 ? '' : 's'} changed`);
+    },
   });
   const n = saved.applicable;
   return (
     <>
       <Text size="sm">{`Apply to ${n} existing transaction${n === 1 ? '' : 's'}?`}</Text>
       <Text size="sm" c="dimmed" mb="md">Categories you chose by hand stay as they are. Uncategorized transactions get this one.</Text>
-      <ErrorText error={apply.error} />
+      <ErrorText error={apply.error} failed="Not applied" />
       <Group justify="flex-end">
         <Button variant="default" onClick={onClose}>Not now</Button>
         <Button variant="gradient" loading={apply.isPending} onClick={() => apply.mutate(saved.id)}>Apply</Button>

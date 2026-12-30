@@ -104,3 +104,13 @@ tr.dim td { color: var(--mm-muted); }
 /* Mantine's dark inputs are grey; ours are navy, set off from the card they sit on. */
 [data-mantine-color-scheme='dark'] .mantine-Input-wrapper[data-variant] { --input-bg: var(--mm-body); }
 [data-mantine-color-scheme='dark'] .mantine-Input-wrapper[data-variant]:not([data-error]) { --input-bd: var(--mm-border); }
+
+/* Failures (ErrorText) */
+.error-box { margin: 0 0 12px; padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--mm-neg) 35%, var(--mm-card)); border-radius: 10px; background: color-mix(in srgb, var(--mm-neg) 5%, var(--mm-card)); }
+@media (max-width: 47.99em) { .error-box { flex-wrap: wrap; } }
+
+/* Confirmations: bottom right, or above the tab bar on a phone */
+.toast { --notification-color: #15803d; background: var(--mm-card); border: 1px solid var(--mm-border); box-shadow: 0 8px 24px rgba(21, 26, 45, .16); }
+.toast .mantine-Notification-title { color: var(--mm-text); font-weight: 600; }
+.toast .mantine-Notification-description { color: var(--mm-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 47.99em) { .mantine-Notifications-root[data-position='bottom-right'] { left: 12px; right: 12px; bottom: 76px; width: auto; max-width: none; } }

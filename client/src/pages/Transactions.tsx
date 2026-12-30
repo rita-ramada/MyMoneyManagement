@@ -4,12 +4,14 @@ import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, exportUrls, type TransactionFilter } from '../api';
+import { formatEuros } from '../format';
 import AddTransactionForm from '../components/AddTransactionForm';
 import { RuleModal, type RuleDraft } from '../components/RuleModal';
 import { FormDialog, useConfirm } from '../ui/dialogs';
 import { EmptyState } from '../ui/EmptyState';
 import { PageHeader } from '../ui/PageHeader';
 import { ErrorText } from '../ui/ErrorText';
+import { showDone } from '../ui/toast';
 import { useInvalidate } from '../useInvalidate';
 import { TransactionFilters, type FilterKey } from './transactions/TransactionFilters';
 import { TransactionsTable } from './transactions/TransactionsTable';
@@ -24,6 +26,8 @@ function filterFromParams(p: URLSearchParams): TransactionFilter {
     q: p.get('q') || undefined,
   };
 }
+
+const summary = (t: Pick<Transaction, 'description' | 'amountCents'>) => `${t.description}, ${formatEuros(t.amountCents)}`;
 
 export default function Transactions() {
   const invalidate = useInvalidate();
@@ -57,11 +61,24 @@ export default function Transactions() {
   }, [stepBackTo, params, setParams]);
 
   const changed = () => invalidate('transactions', 'spending', 'netWorth', 'rules');
+  // Kept per row: a mutation only remembers its last call, so another row saved meanwhile would hide a failure.
+  const [failure, setFailure] = useState<{ id: number; what: string; error: unknown } | null>(null);
+  const forget = (id: number) => setFailure((f) => (f?.id === id ? null : f));
   const recategorize = useMutation({
-    mutationFn: ({ id, categoryId }: { id: number; categoryId: number | null }) => api.updateTransaction(id, { categoryId }),
-    onSuccess: changed,
+    mutationFn: ({ t, categoryId }: { t: Transaction; categoryId: number | null }) => api.updateTransaction(t.id, { categoryId }),
+    onMutate: ({ t }) => forget(t.id),
+    onError: (error, { t }) => setFailure({ id: t.id, what: `Category of ${t.description} not saved`, error }),
+    onSuccess: (_saved, { t, categoryId }) => {
+      changed();
+      showDone('Category saved', `${t.description}: ${categories.data?.find((c) => c.id === categoryId)?.name ?? 'Uncategorized'}`);
+    },
   });
-  const remove = useMutation({ mutationFn: (id: number) => api.deleteTransaction(id), onSuccess: changed });
+  const remove = useMutation({
+    mutationFn: (t: Transaction) => api.deleteTransaction(t.id),
+    onMutate: (t) => forget(t.id),
+    onError: (error, t) => setFailure({ id: t.id, what: `${t.description} not deleted`, error }),
+    onSuccess: (_nothing, t) => { changed(); showDone('Transaction deleted', summary(t)); },
+  });
 
   const setParam = (k: FilterKey, v: string) => {
     const next = new URLSearchParams(params);
@@ -111,14 +128,15 @@ export default function Transactions() {
             accounts={accounts.data}
             categories={categories.data}
             initial={form === 'new' ? undefined : form}
-            onSaved={() => { setForm(null); changed(); }}
+            onSaved={(t) => { if (form !== 'new') forget(form.id); setForm(null); changed(); showDone('Transaction saved', summary(t)); }}
           />
         )}
       </FormDialog>
 
       {ruleDraft && categories.data && <RuleModal draft={ruleDraft} categories={categories.data} onClose={() => setRuleDraft(null)} />}
 
-      <ErrorText error={txs.error ?? recategorize.error ?? remove.error} />
+      <ErrorText error={txs.error ?? accounts.error ?? categories.error} retry />
+      <ErrorText error={failure?.error} failed={failure?.what} />
       <Card p={0} ref={list} style={{ scrollMarginTop: 16 }}>
         {txs.isLoading && <Skeleton height={240} />}
         {/* total, not rows: an emptied last page is stepping back, not "no matches" */}
@@ -129,13 +147,13 @@ export default function Transactions() {
             accounts={accounts.data ?? []}
             categories={categories.data ?? []}
             editing={editMode}
-            onRecategorize={(t, categoryId) => recategorize.mutate({ id: t.id, categoryId })}
+            onRecategorize={(t, categoryId) => recategorize.mutate({ t, categoryId })}
             onEdit={(t) => setForm(t)}
             onCreateRule={(t) => setRuleDraft({ text: t.merchantKey, categoryId: t.categoryId })}
             onDelete={(t) => ask({
               title: `Delete "${t.description}"?`,
               message: "This can't be undone.",
-              onConfirm: () => remove.mutate(t.id),
+              onConfirm: () => remove.mutate(t),
             })}
           />
         )}

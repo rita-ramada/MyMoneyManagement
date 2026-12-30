@@ -56,7 +56,7 @@ export default function NetWorth() {
   return (
     <div className="page">
       <PageHeader title="Net worth" />
-      <ErrorText error={q.error} />
+      <ErrorText error={q.error} retry />
       {q.isLoading && <Skeleton height={320} radius="lg" />}
       {q.data && series.length === 0 && (
         <Card>

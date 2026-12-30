@@ -50,8 +50,8 @@ export function buildNotifications(input: {
   return out;
 }
 
-/** Bell items from existing endpoints. Any failing query → no items (the bell must never break a page). */
-export function useNotifications(): { items: AppNotification[]; isLoading: boolean } {
+/** Bell items from existing endpoints. Any failing query → `failed` and no items (the bell must never break a page). */
+export function useNotifications(): { items: AppNotification[]; isLoading: boolean; failed: boolean } {
   // The header remounts on every page; a short staleTime stops a refetch per navigation (#14).
   // Imports and edits still invalidate these keys, so the bell stays current.
   const uncategorized = useQuery({
@@ -67,11 +67,13 @@ export function useNotifications(): { items: AppNotification[]; isLoading: boole
   const accounts = useQuery({ queryKey: ['accounts'], queryFn: api.listAccounts, staleTime: BELL_STALE_MS });
   const queries = [uncategorized, imported, accounts];
   const isLoading = queries.some((q) => q.isLoading);
-  if (queries.some((q) => q.isError) || !uncategorized.data || !imported.data || !accounts.data) return { items: [], isLoading };
+  const failed = queries.some((q) => q.isError);
+  if (failed || !uncategorized.data || !imported.data || !accounts.data) return { items: [], isLoading, failed };
   return {
     items: buildNotifications({
       uncategorizedCount: uncategorized.data.total, latestImport: imported.data.rows[0], accounts: accounts.data, today: todayIso(),
     }),
     isLoading,
+    failed,
   };
 }

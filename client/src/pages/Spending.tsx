@@ -174,7 +174,7 @@ export default function Spending() {
           />
         </Group>
       </Card>
-      <ErrorText error={report.error} />
+      <ErrorText error={report.error ?? accounts.error} retry />
       {report.isLoading && <Skeleton height={320} radius="lg" />}
 
       {r && (

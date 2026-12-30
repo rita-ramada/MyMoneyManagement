@@ -12,7 +12,7 @@ const ICONS: Record<AppNotification['id'], typeof IconBell> = {
 };
 
 export function NotificationsBell() {
-  const { items } = useNotifications();
+  const { items, failed } = useNotifications();
   const [opened, setOpened] = useState(false);
   const navigate = useNavigate();
   const n = items.length;
@@ -32,12 +32,14 @@ export function NotificationsBell() {
           <Text fw={700} size="sm">Notifications</Text>
           {n > 0 && <Text c="dimmed" size="xs">{n}</Text>}
         </Group>
-        {n === 0 ? (
+        {failed && <Text c="dimmed" size="sm" p="xs">Couldn't check</Text>}
+        {!failed && n === 0 && (
           <Group gap="xs" p="xs" c="var(--mm-pos)">
             <IconCircleCheck size={18} />
             <Text fw={600} size="sm">All caught up</Text>
           </Group>
-        ) : (
+        )}
+        {n > 0 && (
           <Stack gap={2}>
             {items.map((item) => {
               const Icon = ICONS[item.id];

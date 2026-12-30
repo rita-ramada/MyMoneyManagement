@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import type { ReactElement, ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { colorSchemeManager, cssVariablesResolver, theme } from './ui/theme';
+import { Toaster } from './ui/toast';
 
 /** Renders inside the same providers as main.tsx, at the given route. */
 export function renderWithProviders(ui: ReactElement, opts: { route?: string } = {}) {
@@ -17,6 +18,7 @@ export function renderWithProviders(ui: ReactElement, opts: { route?: string } =
       colorSchemeManager={colorSchemeManager}
       defaultColorScheme="light"
     >
+      <Toaster />
       <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={[opts.route ?? '/']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           {children}

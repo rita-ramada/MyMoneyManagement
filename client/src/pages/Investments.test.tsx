@@ -1,5 +1,5 @@
 import type { Holding } from '@mmm/shared/src/types';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { pickOption, renderWithProviders } from '../test-utils';
@@ -199,6 +199,10 @@ describe('Investments', () => {
     await user.type(name, 'B');
     finish(etf);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save holding' })).toBeEnabled());
+    // Stays open without asking anything by itself: a question would interrupt the typing.
+    await screen.findByText('Holding saved');
+    await act(() => new Promise((r) => { setTimeout(r, 50); }));
+    expect(screen.queryByRole('dialog', { name: 'Discard changes?' })).toBeNull();
     await user.keyboard('{Escape}');
     expect(await screen.findByRole('dialog', { name: 'Discard changes?' })).toBeInTheDocument();
   });

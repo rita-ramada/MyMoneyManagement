@@ -48,7 +48,7 @@ function CategoriesCard({ report: r }: { report: SpendingSummary }) {
           <div className="hbars">
             {r.byCategory.map((c, i) => (
               <div className={`hbar${comparable ? '' : ' hbar-plain'}`} key={c.categoryId ?? 'none'} title={`${c.name}: ${formatEuros(c.cents)} (previous month ${formatEuros(c.prevCents)})`}>
-                <span className="hbar-label"><CategoryIcon categoryId={c.categoryId} size={24} /> {c.name}</span>
+                <span className="hbar-label"><CategoryIcon categoryId={c.categoryId} size={24} /><span>{c.name}</span></span>
                 <span className="bar-track">
                   <span className="bar-fill" data-testid={`bar-${c.name}`} style={{ width: `${(c.cents / max) * 100}%`, background: i === 0 ? 'var(--mm-chart-accent)' : 'var(--mm-chart-main)' }} />
                 </span>

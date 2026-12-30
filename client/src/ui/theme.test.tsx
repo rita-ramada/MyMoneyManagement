@@ -1,4 +1,4 @@
-import { Button, DEFAULT_THEME } from '@mantine/core';
+import { Button, DEFAULT_THEME, Select, TextInput } from '@mantine/core';
 import { screen } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 import { renderWithProviders } from '../test-utils';
@@ -26,9 +26,12 @@ test('primary color shade 6 is #34568b', () => {
 
 test('cards are very round, controls are pills', () => {
   expect(theme.radius).toMatchObject({ md: '14px', lg: '34px', xl: '99px' });
-  for (const name of ['Button', 'ActionIcon', 'Input', 'Badge'] as const) {
+  for (const name of ['Button', 'ActionIcon', 'Badge'] as const) {
     expect(theme.components![name]!.defaultProps).toMatchObject({ radius: 'xl' });
   }
+  const { container } = renderWithProviders(<><TextInput label="Name" /><Select label="Kind" data={['a']} /></>);
+  const wrappers = [...container.querySelectorAll<HTMLElement>('.mantine-Input-wrapper')];
+  expect(wrappers.map((w) => w.style.getPropertyValue('--input-radius'))).toEqual(Array(2).fill('var(--mantine-radius-xl)'));
 });
 
 test('Mantine surfaces use the theme card and border colors (not Mantine dark grey)', () => {

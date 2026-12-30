@@ -100,7 +100,7 @@ function DesktopTable({ rows, accounts, categories, editing, ...on }: Props) {
   const accountName = (id: number) => accounts.find((a) => a.id === id)?.name ?? '';
   return (
     <Table.ScrollContainer minWidth={640}>
-      <Table highlightOnHover verticalSpacing="sm">
+      <Table className="edge-table" highlightOnHover verticalSpacing="sm">
         <Table.Thead>
           <Table.Tr>
             <Table.Th>Date</Table.Th>

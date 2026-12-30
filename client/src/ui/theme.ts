@@ -1,6 +1,6 @@
 import {
-  createTheme, defaultVariantColorsResolver, localStorageColorSchemeManager,
-  type CSSVariablesResolver, type MantineColorsTuple, type VariantColorsResolver,
+  createTheme, defaultVariantColorsResolver, getRadius, localStorageColorSchemeManager,
+  type CSSVariablesResolver, type MantineColorsTuple, type MantineRadius, type VariantColorsResolver,
 } from '@mantine/core';
 
 const brand: MantineColorsTuple = [
@@ -31,7 +31,8 @@ export const theme = createTheme({
     // Mantine only asks variantColorResolver when the variant is spelled out.
     Button: { defaultProps: { variant: 'filled', radius: 'xl' }, styles: { label: { fontWeight: 500 } } },
     ActionIcon: { defaultProps: { variant: 'filled', radius: 'xl' } },
-    Input: { defaultProps: { radius: 'xl' } },
+    // Not defaultProps: TextInput, Select and the rest work out the corners from their own props, not Input's.
+    Input: { vars: (_: unknown, props: { radius?: MantineRadius }) => ({ wrapper: { '--input-radius': getRadius(props.radius ?? 'xl') } }) },
     Badge: { defaultProps: { radius: 'xl' } },
     Card: {
       // Size and corners shrink on a phone, so styles.css has them.

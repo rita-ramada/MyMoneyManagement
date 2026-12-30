@@ -97,8 +97,10 @@ export function Accounts() {
           <li key={a.id}>
             {editing === a.id ? <EditAccount account={a} onDone={() => setEditing(null)} /> : (
               <div className="settings-row">
-                <Text span fw={600} size="sm">{a.name}</Text>
-                <Text span size="sm" c="dimmed" className="num">Opening {formatEuros(a.openingBalanceCents)} on {a.openingBalanceDate}</Text>
+                <div className="settings-pair">
+                  <Text span fw={600} size="sm">{a.name}</Text>
+                  <Text span size="sm" c="dimmed" className="num">Opening {formatEuros(a.openingBalanceCents)} on {a.openingBalanceDate}</Text>
+                </div>
                 <ActionIcon variant="subtle" color="gray" aria-label={`Edit ${a.name}`} onClick={() => setEditing(a.id)}><IconPencil size={16} /></ActionIcon>
               </div>
             )}

@@ -30,7 +30,7 @@ export function TransactionsPager(props: {
   const first = (page - 1) * pageSize + 1;
   const last = Math.min(page * pageSize, total);
   return (
-    <Group justify="space-between" gap="sm" p="sm" wrap="wrap">
+    <Group justify="space-between" gap="sm" px="var(--mm-card-padding)" py="md" wrap="wrap">
       <Text size="sm" c="dimmed">Showing {grouped(first)}–{grouped(last)} of {grouped(total)}</Text>
       <Pagination
         size="sm"

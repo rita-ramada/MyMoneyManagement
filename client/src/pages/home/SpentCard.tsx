@@ -1,11 +1,11 @@
 import type { SpendingSummary } from '@mmm/shared/src/types';
-import { Box, Button, Card, Group, Skeleton, Text } from '@mantine/core';
+import { Button, Card, Group, Skeleton, Text } from '@mantine/core';
 import { formatEuros, formatPct, shiftMonth } from '../../format';
 import { BigMoney } from '../../ui/BigMoney';
 import { longMonth, monthName } from '../../ui/charts';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorText } from '../../ui/ErrorText';
-import { Money } from '../../ui/Money';
+import { Figure } from '../../ui/Figure';
 import { MonthStrip } from '../../ui/MonthStrip';
 
 const STRIP = 4;
@@ -21,15 +21,6 @@ function against(r: SpendingSummary, current: string): { text: string; color?: s
   const pct = formatPct((Math.abs(now - before) / before) * 100);
   if (pct === formatPct(0)) return { text: `about the same as ${name}` };
   return now < before ? { text: `▼ ${pct}% less than ${name}`, color: 'var(--mm-pos)' } : { text: `▲ ${pct}% more than ${name}` };
-}
-
-function Figure({ label, cents }: { label: string; cents: number }) {
-  return (
-    <Box>
-      <Text size="xs" c="dimmed">{label}</Text>
-      <Money cents={cents} size="lg" />
-    </Box>
-  );
 }
 
 interface Props {
